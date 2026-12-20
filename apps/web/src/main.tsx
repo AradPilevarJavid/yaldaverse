@@ -5,6 +5,7 @@ import { App } from "./App";
 import { LocaleProvider } from "./locale";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/game.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

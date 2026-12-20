@@ -1,0 +1,343 @@
+/* Game screens: setup, question, reveal, scoreboard */
+.page--wide {
+  max-width: 52rem;
+}
+
+.game-screen {
+  gap: var(--space-4);
+}
+
+.game-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.game-progress {
+  color: var(--color-gold-soft);
+  font-size: 0.95rem;
+}
+
+.badge,
+.score-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: rgb(201 163 92 / 14%);
+  border: 1px solid rgb(201 163 92 / 30%);
+  color: var(--color-gold-soft);
+  font-size: 0.9rem;
+}
+
+.turn-banner {
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgb(179 36 60 / 45%), rgb(91 20 40 / 50%));
+  border: 1px solid rgb(201 163 92 / 25%);
+  color: var(--color-cream);
+  font-weight: 700;
+  text-align: center;
+}
+
+.game-prompt {
+  text-wrap: balance;
+}
+
+.option-grid,
+.poem-grid {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.option-button,
+.poem-card {
+  width: 100%;
+  min-height: var(--tap-target);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  border: 1px solid rgb(201 163 92 / 30%);
+  background: rgb(20 10 16 / 55%);
+  color: var(--color-text);
+  text-align: start;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.option-button:hover,
+.poem-card:hover {
+  border-color: rgb(201 163 92 / 70%);
+  background: rgb(91 20 40 / 45%);
+  transform: translateY(-2px);
+}
+
+.poem-card {
+  font-size: 1.2rem;
+  line-height: 2.1;
+  white-space: pre-line;
+  text-align: center;
+  font-family: var(--font-heading);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option-button:hover,
+  .poem-card:hover {
+    transform: none;
+  }
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
+}
+
+.reveal-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  border: 1px solid rgb(201 163 92 / 28%);
+  background: rgb(20 10 16 / 55%);
+}
+
+.reveal-label {
+  color: var(--color-gold-soft);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.reveal-answer {
+  color: var(--color-cream);
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: var(--space-2);
+}
+
+.poem-text {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  line-height: 2.1;
+  white-space: pre-line;
+  color: var(--color-cream);
+}
+
+.poem-text--muted {
+  color: var(--color-text-muted);
+}
+
+.generated-note {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px dashed rgb(201 163 92 / 22%);
+}
+
+.source-text {
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
+
+.section-title {
+  font-size: 1.15rem;
+  color: var(--color-cream);
+}
+
+.answer-list,
+.standings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.answer-row,
+.standings__row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: rgb(20 10 16 / 45%);
+  border: 1px solid rgb(201 163 92 / 16%);
+}
+
+.answer-row__team,
+.standings__name {
+  font-weight: 700;
+  color: var(--color-cream);
+}
+
+.recap-excerpt {
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.answer-mark {
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+}
+
+.answer-mark.is-correct {
+  background: rgb(120 180 100 / 22%);
+  color: #bfe9ae;
+}
+
+.answer-mark.is-wrong {
+  background: rgb(217 68 90 / 22%);
+  color: #ffc1cd;
+}
+
+.standings__rank {
+  color: var(--color-gold-soft);
+  font-weight: 700;
+  min-width: 2rem;
+}
+
+.standings__row {
+  grid-template-columns: auto 1fr auto;
+}
+
+.standings__score {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-gold-soft);
+}
+
+.winner-banner {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgb(179 36 60 / 45%), rgb(91 20 40 / 55%));
+  border: 1px solid rgb(201 163 92 / 30%);
+  color: var(--color-cream);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.final-score {
+  display: grid;
+  gap: var(--space-1);
+  text-align: center;
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background: rgb(20 10 16 / 55%);
+  border: 1px solid rgb(201 163 92 / 28%);
+}
+
+.final-score__main {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-cream);
+}
+
+.final-score__points {
+  color: var(--color-gold-soft);
+}
+
+/* Setup form */
+.setup-form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.field legend {
+  font-weight: 700;
+  color: var(--color-cream);
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+.team-fields {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.team-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.team-row input {
+  flex: 1;
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid rgb(201 163 92 / 35%);
+  background: rgb(20 10 16 / 60%);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.team-row input::placeholder {
+  color: rgb(216 196 173 / 60%);
+}
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.choice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(201 163 92 / 35%);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.choice-pill.is-selected {
+  background: rgb(201 163 92 / 18%);
+  border-color: var(--color-gold);
+  color: var(--color-cream);
+}
+
+.choice-pill input {
+  accent-color: var(--color-gold);
+  margin: 0;
+}
+
+.button-ghost {
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 1px dashed rgb(201 163 92 / 40%);
+  background: transparent;
+  color: var(--color-gold-soft);
+  justify-self: start;
+}
+
+.button-ghost:hover {
+  background: rgb(201 163 92 / 12%);
+}
+
+.form-error {
+  color: #ffc1cd;
+  background: rgb(217 68 90 / 18%);
+  border: 1px solid rgb(217 68 90 / 40%);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+}

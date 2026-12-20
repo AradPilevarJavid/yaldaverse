@@ -167,8 +167,12 @@ for human review; do not invent answers.
 ## 7. Progress and next step
 
 - **M0 — Foundation: done (scaffold level).** Workspace, shared types, content schemas, i18n,
-routed RTL/LTR web shell, design tokens, home page, schema/i18n tests, and CI exist. Checks
-pass: `lint`, `typecheck`, `test` (12 tests), `build`. Not yet done: deploy, Playwright e2e
-(planned for M4), bundled Persian font (planned for M3).
-- **Next step:** start M1 (game engine, party fixtures and screens, Hafez or AI) and M2
-(persona quiz, Fal-e Hafez) in parallel against the frozen M0 contracts.
+routed RTL/LTR web shell, design tokens, home page, schema/i18n tests, and CI exist.
+- **M1 — Core games: done (draft content).** Pure engine (party state machine, poetry session,
+seeded option order, deterministic scoring, ties), validated fixtures (4 riddles, 4 trivia,
+5 poetry pairs), shared-device Party Room with team turns and hidden answers, standalone
+Hafez or AI five-round game, sessionStorage refresh persistence, fa/en UI copy. Checks pass:
+`lint`, `typecheck`, `test` (29 tests), `build`. Draft fixtures need human content review
+before launch (see `docs/content-review.md`). Not yet done: deploy, Playwright e2e (planned
+for M4), bundled Persian font (planned for M3), optional timers.
+- **Next step:** M2 (persona quiz, Fal-e Hafez), then M3 (share cards).

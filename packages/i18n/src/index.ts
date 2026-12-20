@@ -70,6 +70,64 @@ export const en = {
   common: {
     backHome: "Back to home",
   },
+  party: {
+    setupTitle: "Set up your Yalda game",
+    setupSubtitle:
+      "Add at least two teams, choose how many rounds to play, and pass the device around. No account needed.",
+    teamsLabel: "Teams",
+    teamNameLabel: "Team {number} name",
+    teamNamePlaceholder: "Team {number}",
+    addTeam: "Add a team",
+    removeTeam: "Remove team {number}",
+    roundCountLabel: "Number of rounds",
+    roundCountValue: "{count} rounds",
+    startGame: "Start game",
+    needTwoTeams: "Add at least two teams with names to start.",
+    progress: "Round {current} of {total}",
+    turnLabel: "{team}, it is your turn",
+    passHint: "Pass the device to the next team. The correct answer stays hidden until the round ends.",
+    chooseAnswer: "Choose one answer:",
+    answeredNext: "Next team",
+    revealTitle: "Round result",
+    correctAnswerLabel: "Correct answer",
+    explanationLabel: "Why",
+    sourceLabel: "Source",
+    teamAnswersTitle: "Team answers",
+    correctMark: "Correct",
+    wrongMark: "Wrong",
+    scoreboardTitle: "Scoreboard",
+    showScoreboard: "Show scoreboard",
+    nextRound: "Next round",
+    showFinalResults: "Show final results",
+    finalTitle: "Final results",
+    winnerLabel: "Winner",
+    tieLabel: "It is a tie!",
+    playAgain: "Play again",
+  },
+  poetry: {
+    introTitle: "Hafez or AI?",
+    introDescription:
+      "Read two Persian excerpts. One is by Hafez and one was written by a language model. Choose the authentic one. Five rounds.",
+    start: "Start five rounds",
+    roundLabel: "Round {current} of {total}",
+    chooseHint: "Which excerpt is by Hafez?",
+    revealCorrect: "Correct! That excerpt is by Hafez.",
+    revealWrong: "Not this time. The authentic excerpt is highlighted.",
+    correctIsLabel: "Authentic Hafez excerpt",
+    generatedLabel: "Model-written excerpt",
+    attributionLabel: "Source",
+    explanationLabel: "What to notice",
+    scoreLabel: "Score: {score}",
+    nextRound: "Next round",
+    finish: "See final score",
+    finalTitle: "Your session is complete",
+    finalScore: "{correct} of {total} correct",
+    finalPoints: "{score} points",
+    recapTitle: "Round by round",
+    answerCorrect: "Your pick: Hafez",
+    answerWrong: "Your pick: model",
+    playAgain: "Play again",
+  },
 } as const;
 
 type Widen<T> = T extends string ? string : { [K in keyof T]: Widen<T[K]> };
@@ -143,6 +201,64 @@ export const fa: Dictionary = {
   common: {
     backHome: "بازگشت به خانه",
   },
+  party: {
+    setupTitle: "بازی یلدایی‌ات را آماده کن",
+    setupSubtitle:
+      "حداقل دو تیم اضافه کن، تعداد دورها را انتخاب کن و گوشی را بچرخان. بدون ثبت‌نام.",
+    teamsLabel: "تیم‌ها",
+    teamNameLabel: "نام تیم {number}",
+    teamNamePlaceholder: "تیم {number}",
+    addTeam: "افزودن تیم",
+    removeTeam: "حذف تیم {number}",
+    roundCountLabel: "تعداد دورها",
+    roundCountValue: "{count} دور",
+    startGame: "شروع بازی",
+    needTwoTeams: "برای شروع حداقل دو تیم با نام اضافه کن.",
+    progress: "دور {current} از {total}",
+    turnLabel: "{team}، نوبت توست",
+    passHint: "گوشی را به تیم بعدی بده. پاسخ درست تا پایان دور پنهان می‌ماند.",
+    chooseAnswer: "یک پاسخ انتخاب کن:",
+    answeredNext: "تیم بعدی",
+    revealTitle: "نتیجه دور",
+    correctAnswerLabel: "پاسخ درست",
+    explanationLabel: "چرا؟",
+    sourceLabel: "منبع",
+    teamAnswersTitle: "پاسخ تیم‌ها",
+    correctMark: "درست",
+    wrongMark: "نادرست",
+    scoreboardTitle: "جدول امتیازها",
+    showScoreboard: "نمایش جدول امتیازها",
+    nextRound: "دور بعد",
+    showFinalResults: "نمایش نتیجه نهایی",
+    finalTitle: "نتیجه نهایی",
+    winnerLabel: "برنده",
+    tieLabel: "مساوی شد!",
+    playAgain: "یک بار دیگر",
+  },
+  poetry: {
+    introTitle: "حافظ یا هوش مصنوعی؟",
+    introDescription:
+      "دو بیت فارسی بخوان. یکی از حافظ است و یکی را یک مدل زبانی نوشته است. بیت اصیل را انتخاب کن. پنج دور.",
+    start: "شروع پنج دور",
+    roundLabel: "دور {current} از {total}",
+    chooseHint: "کدام بیت از حافظ است؟",
+    revealCorrect: "درست بود! این بیت از حافظ است.",
+    revealWrong: "این بار نه. بیت اصیل مشخص شده است.",
+    correctIsLabel: "بیت اصیل حافظ",
+    generatedLabel: "بیت نوشته‌شده توسط مدل",
+    attributionLabel: "منبع",
+    explanationLabel: "به چه چیزی توجه کن",
+    scoreLabel: "امتیاز: {score}",
+    nextRound: "دور بعد",
+    finish: "دیدن امتیاز نهایی",
+    finalTitle: "دورهٔ تو تمام شد",
+    finalScore: "{correct} از {total} درست",
+    finalPoints: "{score} امتیاز",
+    recapTitle: "دور به دور",
+    answerCorrect: "انتخاب تو: حافظ",
+    answerWrong: "انتخاب تو: مدل",
+    playAgain: "یک بار دیگر",
+  },
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { fa, en };
@@ -153,4 +269,11 @@ export function getDictionary(locale: Locale): Dictionary {
 
 export function isLocale(value: unknown): value is Locale {
   return value === "fa" || value === "en";
+}
+
+export function format(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => {
+    const value = values[key];
+    return value === undefined ? match : String(value);
+  });
 }
