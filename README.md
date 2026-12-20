@@ -1,0 +1,394 @@
+# Yaldaverse · یلداورس
+
+> One night. Endless memories.  
+> An open-source, Persian-first digital gathering for Shab-e Yalda.
+
+**Status:** Initial release proposal (v0.1.0). This document is the product brief and implementation contract; the features below are planned, not claims about existing functionality.
+
+Yaldaverse brings the atmosphere of a Yalda gathering to the web through short social games, Persian poetry, playful personality quizzes, and shared experiences. It should be enjoyable for a family sitting around one table, friends connecting remotely, and anyone curious about Iranian culture.
+
+The initial release is intended for a public Yalda launch. The long-term ambition is to turn a seasonal experience into an open platform for Persian-language games, cultural education, and human evaluation of AI-generated creative writing.
+
+## 1. Product principles
+
+- **Play first:** Visitors should be able to start something fun without creating an account.
+- **Persian first:** Persian is the default language; support right-to-left layouts, natural Persian copy, and an English alternative.
+- **Social by design:** Every major activity should lead naturally to sharing a result or inviting someone.
+- **Culturally grounded:** Use authentic, attributed poetry and carefully reviewed cultural content. Avoid treating Iranian culture as a single stereotype.
+- **Accessible everywhere:** Mobile browsers are the primary target. The website should also work on desktops, slower connections, and without an AI API key.
+- **Open and reproducible:** Keep the core games, content formats, algorithms, and evaluation methodology understandable and documented.
+- **Delight over feature count:** Ship a coherent experience rather than a menu of unfinished demos.
+
+## 2. First-time experience
+
+1. A visitor opens the site and sees a warm, animated Yalda-themed home screen.
+2. They select **Play with friends**, **Hafez or AI?**, **Your Yalda Persona**, or **Fal-e Hafez**.
+3. They begin immediately, without registration.
+4. They finish an activity in roughly 2–5 minutes.
+5. They receive a result or game recap and can copy a link, download a share card, or challenge a friend.
+6. They can return to the homepage or start another activity without losing the language preference.
+
+Possible Persian navigation labels:
+
+| English | Persian |
+| --- | --- |
+| Play with friends | بازی دورهمی |
+| Hafez or AI? | حافظ یا هوش مصنوعی؟ |
+| Your Yalda Persona | شخصیت یلدایی تو |
+| Fal-e Hafez | فال حافظ |
+| How to play | راهنمای بازی |
+| Share result | اشتراک‌گذاری نتیجه |
+
+## 3. Initial release features
+
+### 3.1 Party Room — بازی دورهمی
+
+A collection of short games suitable for a Yalda gathering.
+
+**P0 (required): shared-device mode.** A host enters player or team names, selects a round count, and passes a phone around or displays the game on a shared screen. All game state can be handled locally.
+
+**P1 (stretch for launch): remote rooms.** A host creates a private, ephemeral room with a short join code and shareable link. Friends join with nicknames, no account required. The host starts the game once players are ready.
+
+Round types:
+
+| Game | Mechanic |
+| --- | --- |
+| Persian Riddles | Choose the correct answer to a short riddle. |
+| Yalda Trivia | Multiple-choice questions about Yalda and Persian culture. |
+| Hafez or AI? | Identify which of two poems is authentic. |
+| Guess the Word | One teammate describes a word without using forbidden clues; the host marks success. |
+| Finish the Story | Players submit a funny continuation and vote for their favorite (P1). |
+
+Start with three polished round types: Persian Riddles, Yalda Trivia, and Hafez or AI. Additional rounds must use the same game engine.
+
+**Round lifecycle:** lobby → prompt → answer collection → reveal → scoreboard → next round or final results.
+
+Rules:
+
+- Correct answers earn a fixed score. Incorrect answers earn zero; ties are ties.
+- Players may answer once per round. Scoring must be deterministic.
+- In shared-device mode, make team turns explicit and do not reveal the correct answer until the round is over.
+- In remote mode, keep the server authoritative for room membership, deadlines, scores, and round transitions.
+- Make timers optional for accessibility and family play.
+- A disconnected remote player can rejoin with their session token. If the host leaves, recover gracefully or end the room with a clear message.
+
+**Acceptance criteria:** Two or more teams can finish a three-round shared-device session and receive an accurate final scoreboard. Remote rooms, if released, must support two separate browsers, invalid codes, reconnects, and duplicate-answer protection.
+
+### 3.2 Hafez or AI? — حافظ یا هوش مصنوعی؟
+
+The flagship standalone game and potential research component.
+
+Each round presents two comparable Persian poetry excerpts in random order. One is attributed to Hafez and the other is generated by a language model. The player chooses the authentic excerpt, then sees the answer, source reference, and a short explanation of observable literary differences where reliable.
+
+Provide five rounds per default session, a score, and the option to challenge a friend using the same round set with a fresh presentation order.
+
+Content pipeline:
+
+1. Acquire a verified, reusable Persian poetry corpus. Record the edition, source reference, and applicable reuse terms for each excerpt. Verify the rights of the digital edition separately from the historical poem.
+2. Generate original AI excerpts offline using comparable themes, lengths, and forms. Record model identifier, generation date, prompt version, and candidate provenance.
+3. Review both sides for correctness, appropriateness, comparability, and accidental copying.
+4. Store reviewed pairs as versioned data; gameplay must not depend on live model requests.
+5. Reveal provenance only after a response. Avoid answer-position patterns and obvious metadata or typography clues.
+
+Suggested internal pair shape:
+
+```ts
+type PoetryPair = {
+  id: string;
+  theme: string;
+  authentic: {
+    text: string;
+    poet: "Hafez";
+    sourceTitle: string;
+    sourceReference: string;
+    reuseNotes: string;
+  };
+  generated: {
+    text: string;
+    modelId: string;
+    generatedAt: string;
+    promptVersion: string;
+  };
+  explanationFa?: string;
+  explanationEn?: string;
+  contentVersion: string;
+};
+```
+
+For offline play, answer provenance is necessarily inspectable in the client. Never claim that it is secure. In a server-backed scored or research mode, expose only public prompt IDs and excerpt texts before submission.
+
+**Optional P1: opt-in research dataset.** Collect round ID, presentation order, selected answer, correctness, content version and optional self-reported familiarity with Persian poetry. Explain the purpose, let people play without participating, do not collect names or raw IP addresses for research, and publish only appropriately de-identified, permissioned data. Rate-limit and filter repeated submissions.
+
+A future benchmark should report sample sizes, uncertainty, sampling limitations, repeated-item effects, and comparison methodology. A high fooling rate measures this game's task, not general intelligence or overall Persian fluency.
+
+**Acceptance criteria:** A five-round session completes using reviewed local data; both answer positions appear; explanations and source references are revealed correctly; the final score is accurate.
+
+### 3.3 Your Yalda Persona — شخصیت یلدایی تو
+
+A lighthearted personality quiz designed for social sharing, not a psychological assessment.
+
+Use approximately 6–10 short, humorous multiple-choice questions about gatherings, poetry, food, and how someone spends the longest night.
+
+Illustrative personas:
+
+- **The Midnight Philosopher — فیلسوف نیمه‌شب**
+- **The Pomegranate Professional — استاد دانه‌کردن انار**
+- **The Family Tech Support — پشتیبان فنی فامیل**
+- **The Yalda Storyteller — قصه‌گوی شب یلدا**
+- **The Night Owl — شب‌زنده‌دار**
+- **The Watermelon Strategist — استراتژیست هندوانه**
+
+Assign answers to persona weights using a transparent, deterministic scoring table. Document tie-breaking and validate that every persona is reachable. Each result includes a title, an original illustration, a short description, and a shareable image.
+
+**Acceptance criteria:** The quiz produces a stable and reproducible result, never generates an invalid persona, works without a backend, and can export a readable Persian result card.
+
+### 3.4 Fal-e Hafez — فال حافظ
+
+A digital interpretation of the tradition of opening Hafez's poetry.
+
+The visitor can silently make an intention, open a virtual book, and receive a randomly selected, authentic poem with its source and a concise literary interpretation.
+
+- Do not require the user to type a private wish.
+- Label interpretations as reflective readings, not factual predictions.
+- Prefer curated interpretations for the initial release.
+- An optional future AI interpretation must be grounded in the selected poem and clearly identified as AI-generated.
+- Offer an attribution/source link and a share card.
+
+**Acceptance criteria:** The experience returns a verified poem, preserves Persian line breaks, displays attribution, and works without an API key.
+
+### 3.5 Share engine
+
+One reusable component should generate result cards for all activities.
+
+- Portrait card (1080 × 1350) suitable for social feeds and optional square/story layouts later.
+- Include the activity, result, Yaldaverse branding, and public app URL.
+- Use locally bundled, appropriately licensed fonts and artwork.
+- Wait for Persian fonts to load before image export; test joined letters and RTL layout.
+- Offer download, copy-link, and native sharing where supported; provide fallbacks.
+- Never put a private room token, wish, or research identifier on a public card.
+
+## 4. Visual direction
+
+The website should feel like a modern interactive Persian cultural experience, not a corporate landing page.
+
+- Deep burgundy, pomegranate red, warm cream, and muted gold accents.
+- Dark-night backgrounds, subtle star patterns, candlelight, and original pomegranate-inspired illustrations.
+- Persian typography with a readable body font and a more expressive heading treatment.
+- Small celebratory animations when rounds are completed; respect reduced-motion preferences.
+- Large tap targets, clear score and turn indicators, high contrast, and restrained use of decorative elements.
+
+Core screens: Home, Game setup, Round, Reveal, Scoreboard, Poetry game, Persona quiz, Persona result, Fal, About/credits, and privacy information.
+
+Use responsive layouts, not separate mobile and desktop implementations. Do not copy proprietary game interfaces or use unlicensed assets.
+
+## 5. Architecture proposal
+
+The following technologies are a starting recommendation, not an inflexible requirement. Preserve the behavior and boundaries if another stack better fits the repository or deployment environment.
+
+| Layer | Proposed technology |
+| --- | --- |
+| Web frontend | React + TypeScript + Vite |
+| Styling | CSS design tokens / Tailwind CSS |
+| Routing | React Router |
+| Localization | Versioned Persian and English dictionaries |
+| Game engine | Framework-independent TypeScript domain package |
+| Content | Validated JSON/TypeScript fixtures |
+| Validation | Zod or equivalent schema validation |
+| Remote rooms (P1) | Node.js + WebSockets (e.g. Socket.IO) |
+| Persistence (P1) | In-memory ephemeral rooms initially; Redis if multi-instance support is needed |
+| Research storage (P1) | SQLite or PostgreSQL with explicit retention and consent controls |
+| Tests | Vitest + Playwright |
+| CI | GitHub Actions |
+| Deployment | Static web hosting for P0; separate HTTPS backend if P1 is enabled |
+
+The preferred architecture is a **static-first web application with an optional backend**. This makes the initial release inexpensive, quick to deploy, and resilient to external AI API or multiplayer service outages. Do not introduce a database, authentication system, or mandatory LLM integration merely to ship the first version.
+
+```mermaid
+flowchart TD
+    V[Visitor] --> W[Web application]
+    W --> G[Game engine]
+    W --> C[Reviewed content]
+    W --> L[Localization]
+    W --> S[Share card renderer]
+    W -. Optional remote mode .-> R[Room server]
+    R --> G
+    R --> E[Ephemeral room store]
+    W -. Optional consent .-> A[Research API]
+    A --> D[Research storage]
+```
+
+Proposed repository structure:
+
+```text
+yaldaverse/
+├── apps/
+│   ├── web/
+│   └── server/              # Optional P1
+├── packages/
+│   ├── game-engine/         # Rules, transitions, scoring
+│   ├── content/             # Reviewed datasets and schemas
+│   ├── i18n/                # fa / en dictionaries
+│   └── shared/              # Common types and optional API contracts
+├── scripts/                 # Content validation and generation tooling
+├── tests/                   # End-to-end scenarios
+├── docs/                    # Decisions, contributor and research docs
+├── .github/workflows/
+└── README.md
+```
+
+A workspace-based monorepo is useful if implementing both clients and a server. For a small static-only release, a single app with equivalent module boundaries is equally acceptable.
+
+### State and data contracts
+
+```ts
+type RoomPhase = "lobby" | "question" | "reveal" | "scoreboard" | "finished";
+type GameKind = "riddle" | "trivia" | "poetry";
+
+type RoundPrompt = {
+  id: string;
+  kind: GameKind;
+  prompt: string;
+  options: { id: string; text: string }[];
+};
+
+type RoundAnswer = {
+  roundId: string;
+  playerId: string;
+  optionId: string;
+};
+
+type GameState = {
+  phase: RoomPhase;
+  roundIndex: number;
+  scores: Record<string, number>;
+};
+```
+
+Keep answer keys in separate internal content records, not public prompt objects. Use stable IDs rather than displayed text to score answers. Add locale-specific content without duplicating core rules. The game engine should be a pure, testable state transition layer; persistence, networking, randomness, and UI effects belong behind explicit boundaries. Seed randomness where reproducibility matters.
+
+If remote play is developed, agree on versioned client/server contracts before writing implementations. Suggested event names:
+
+- Client → server: `room:create`, `room:join`, `room:resume`, `game:start`, `round:answer`, `game:advance`.
+- Server → client: `room:state`, `round:prompt`, `round:reveal`, `game:finished`, `error`.
+
+Use acknowledgments, validate payloads, and make retries idempotent. Verify room permissions on each action. Never trust a client-supplied score, identity, host status, or clock.
+
+## 6. Future ideas (not launch requirements)
+
+| Idea | Description |
+| --- | --- |
+| Hafez Semantic Universe | Explore poems in an embedding-based interactive map, with source-grounded semantic search. |
+| Yalda Without Borders | An opt-in global message map using coarse locations rather than precise addresses. |
+| One Million Pomegranate Seeds | Collaborative artwork in which every visitor contributes one digital seed. |
+| Escape the Longest Night | Original Persian-themed puzzle adventure with story chapters. |
+| Yalda Story Machine | Collaborative, AI-assisted storytelling for families. |
+| Persian poetry benchmark | Transparent evaluation of multiple models on matched poetry items, using opt-in human judgments. |
+| See You Next Yalda | A privacy-conscious digital time capsule with an explicit data retention and delivery policy. |
+| Developer Yalda | GitHub analytics and shareable developer-themed Yalda cards. |
+
+Choose extensions based on actual player feedback and engineering capacity. Avoid implementing all ideas at once.
+
+## 7. Implementation roadmap
+
+P0 = launch blocker. P1 = desirable extension only after P0 works. P2 = post-launch.
+
+| Milestone | Priority | Deliverable / exit condition |
+| --- | --- | --- |
+| M0 — Foundation | P0 | Repository scaffold, package manager, routing, RTL/LTR setup, shared types, design tokens, CI and a deployable home page. |
+| M1 — Core games | P0 | Pure scoring/state engine, validated fixture content, working local Party Room and Hafez or AI sessions. |
+| M2 — Solo activities | P0 | Persona quiz, Fal-e Hafez, reviewed content and attribution. |
+| M3 — Sharing | P0 | Result cards, download/copy/share fallbacks, navigation and polished empty/error states. |
+| M4 — Launch hardening | P0 | Mobile/desktop and RTL checks, automated tests, verified content rights, credits, privacy notice, public deployment and release notes. |
+| M5 — Multiplayer | P1 | Remote room lifecycle, server-side scoring, reconnects, room expiry, two-browser test and deployment. |
+| M6 — Evaluation | P1/P2 | Explicit opt-in, validated submissions, deletion/retention policy, aggregate dashboard and documented export methodology. |
+| M7 — Expansion | P2 | Select one future idea based on feedback, not feature count. |
+
+M1 and M2 can run in parallel after M0. Content review and design work can begin immediately. M3 integrates completed games; M4 is a release gate. P1 must not block launch. If time runs short, launch a smaller stable scope and document what was deferred.
+
+## 8. Coding agent coordination
+
+Treat this README as the source of product intent. It is not a substitute for inspecting the actual repository.
+
+Before implementation:
+1. Inspect the repository, existing conventions, and any AGENTS.md files. Identify what already exists and what is missing.
+2. Propose a short plan with dependencies, acceptance criteria, and risks. If the repository is empty, establish M0 first.
+3. Freeze shared module interfaces and content schemas before parallel work.
+4. Use small independent branches or worktrees. Avoid unrelated formatting changes to shared files.
+5. Do not mark a feature complete until the relevant acceptance criteria and tests pass.
+
+Suggested parallel workstreams after interfaces are agreed:
+
+| Workstream | Owns | Handoff |
+| --- | --- | --- |
+| Foundation / integration | Root configuration, shared contracts, CI, routing | Approved types, conventions and integration plan |
+| Frontend / visual design | App shell, navigation, responsive design, RTL/LTR | Reusable layouts and components |
+| Party games | Game engine and local party screens | State-machine tests and functional game flow |
+| Poetry | Reviewed corpus, poetry-pair pipeline, Hafez or AI and Fal | Validated data, provenance, source credits |
+| Persona / sharing | Quiz mechanics, archetypes, card renderer | Scoring tests, tested image export |
+| Remote backend | Optional room server, sessions and protocol | Integration tests and deployment configuration |
+| QA / release | Cross-browser testing, accessibility, privacy, docs and deployment | Release checklist, known issues and launch status |
+
+Assign one integration owner for shared package changes, lockfiles, environment variables, and merging. Communication should specify what changed, affected files, tests run, contract changes, and remaining blockers. If an agent encounters an ambiguous cultural detail or licensing issue, flag it for human review rather than inventing an answer.
+
+## 9. Testing, privacy, and performance
+
+Required quality checks:
+
+- Unit tests for scoring, ties, randomized option IDs, deterministic persona results, and legal/illegal state transitions.
+- Content schema validation, unique IDs, valid answer keys, nonempty translations, and recorded poetry provenance.
+- End-to-end smoke tests for the four main activities, refresh behavior, language switching, and share-card export.
+- Mobile and desktop checks, keyboard navigation, focus visibility, readable Persian line breaks, contrast, and reduced motion.
+- Test missing fonts, offline fixture loading after initial page load, unavailable APIs, and invalid inputs.
+- For remote play, test invalid room codes, non-host privileged actions, duplicate submissions, disconnects, expired sessions, and concurrent answers.
+- No secrets in Git history, frontend bundles, telemetry, or share URLs. Server-side AI credentials only.
+- Escape user-generated text; validate data at trust boundaries. Apply rate limits and conservative room lifetime limits. Keep public messages or free-text content out of v0.1 unless moderation is available.
+- Avoid unnecessary personal data and tracking. Optional analytics must not silently become research participation.
+- Set realistic performance budgets and test them on a mobile-sized viewport and throttled connection. Serve compressed images, local fonts, and lazy-load noncritical assets.
+
+## 10. Development and release conventions
+
+Once the scaffold exists, document the exact installed versions and working commands. Proposed commands for the implementation:
+
+```bash
+npm ci
+npm run dev
+npm run lint
+npm run typecheck
+npm test
+npm run test:e2e
+npm run build
+```
+
+These commands are targets for the scaffold and are not yet verified. Provide an `.env.example` only if a backend or offline generation script needs configuration. The public static release should run without secret environment variables.
+
+Before tagging `v0.1.0`:
+
+- [ ] Every navigation link points to a completed activity or helpful page.
+- [ ] The four P0 experiences and shared-device game work on a real phone.
+- [ ] All required content is reviewed, attributable, and redistributable.
+- [ ] The production build and automated checks pass.
+- [ ] The deployed URL opens directly, including deep links.
+- [ ] Share links and Persian image cards work.
+- [ ] License, third-party notices, privacy and limitations are documented.
+- [ ] Unfinished optional features are hidden or clearly labeled.
+- [ ] Record a short demo and publish a release with a precise description of what actually shipped.
+
+An appropriate open-source code license should be chosen by the maintainer; poetry corpus, translations, generated content, fonts and illustrations require their own provenance and reuse review. Do not assume the code license automatically covers all included assets.
+
+## 11. Launch strategy and measures of success
+
+The project should be easy to explain in one sentence:
+
+> Yaldaverse is an open-source Persian-first party game and poetry experience that brings families together on the longest night of the year.
+
+Publish a runnable demo alongside the repository, with a brief screen recording showing a complete game and share card. Lead with the experience on LinkedIn, then explain the technical design: local-first game state, RTL UI, reusable content schemas, and the optional human-AI poetry evaluation idea.
+
+Measure success by completed sessions, successful invitations and result shares, qualitative feedback, and documented community contributions. Use privacy-respecting measurement if implemented. GitHub stars are useful but secondary to whether people actually enjoy the project.
+
+If the evaluation extension ships later, publish a separate research update with the methodology and limitations. Do not describe a proposed dataset or benchmark as completed research.
+
+---
+
+**Built for Yalda. Designed to last beyond one night.**
+
+یلداتون مبارک 🍉
