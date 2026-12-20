@@ -1,0 +1,28 @@
+{
+  "name": "yaldaverse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Yaldaverse — an open-source, Persian-first digital gathering for Shab-e Yalda.",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @yaldaverse/web",
+    "build": "npm run build -w @yaldaverse/web",
+    "preview": "npm run preview -w @yaldaverse/web",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "eslint": "^9.15.0",
+    "globals": "^15.12.0",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.15.0",
+    "vitest": "^2.1.8"
+  }
+}

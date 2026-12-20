@@ -1,0 +1,51 @@
+:root {
+  /* Colors: deep night, burgundy, pomegranate, cream, muted gold */
+  --color-night: #140a10;
+  --color-night-soft: #1f1018;
+  --color-burgundy: #5b1428;
+  --color-burgundy-deep: #3d0d1c;
+  --color-pomegranate: #b3243c;
+  --color-pomegranate-bright: #d9445a;
+  --color-cream: #f8ecd9;
+  --color-cream-muted: #e4d2b8;
+  --color-gold: #c9a35c;
+  --color-gold-soft: #e2c98f;
+  --color-text: #fdf6ea;
+  --color-text-muted: #d8c4ad;
+  --color-focus: #ffd67a;
+
+  --font-body:
+    "Vazirmatn", "Noto Naskh Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  --font-heading:
+    "Vazirmatn", "Noto Naskh Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-pill: 999px;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  --shadow-soft: 0 18px 40px rgb(0 0 0 / 35%);
+  --shadow-glow: 0 0 32px rgb(201 163 92 / 22%);
+
+  --content-width: 68rem;
+  --tap-target: 2.75rem;
+
+  --transition-fast: 140ms ease;
+  --transition-base: 240ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 0ms linear;
+    --transition-base: 0ms linear;
+  }
+}
