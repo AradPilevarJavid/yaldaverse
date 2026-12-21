@@ -69,6 +69,12 @@ jobs:
 
           while IFS= read -r path; do
             case "$path" in
+              *.md|docs/*|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE/*)
+                documentation=true
+                continue ;;
+            esac
+
+            case "$path" in
               tests/*|**/*.test.ts|**/*.test.tsx|**/*.spec.ts|**/*.spec.tsx) tests=true ;;
             esac
             case "$path" in
@@ -78,10 +84,6 @@ jobs:
               .github/workflows/*|apps/web/vite.config.ts|apps/web/public/*|apps/web/index.html|vercel.json|Dockerfile.server)
                 deployment=true ;;
             esac
-            case "$path" in
-              *.md|docs/*|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE/*) documentation=true ;;
-            esac
-
             case "$path" in
               apps/web/*|apps/server/*|packages/game-engine/*|packages/i18n/*|packages/shared/*|scripts/*|*.config.*|tsconfig*.json|eslint.config.*)
                 application=true ;;
@@ -95,8 +97,6 @@ jobs:
                 deployment=true ;;
               AGENTS.md|AGENTS.override.md|.github/copilot-instructions.md|.github/instructions/*|.github/agents/*)
                 agents=true ;;
-              *.md|docs/*|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE/*)
-                documentation=true ;;
               *)
                 application=true ;;
             esac
