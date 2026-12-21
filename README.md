@@ -17,6 +17,11 @@ Version `0.1.0`. The features listed below are implemented and tested.
 - The public site is deployed at <https://aradpilevarjavid.github.io/yaldaverse/>.
 - The optional research feature is disabled by default and shows synthetic preview data only.
 
+## Demo:
+
+<img src="assets/screenShot.png" width="400" alt="Login screen">
+
+
 ## Features
 
 | Activity | Route | Persian | English |
