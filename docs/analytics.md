@@ -1,11 +1,10 @@
 # GTM and GA4 setup
 
-Yaldaverse loads Google Tag Manager container `GTM-PMGW86WV` only on the
-production GitHub Pages origin, after the visitor opts into analytics. The
-development server, tests, and local preview do not send analytics events.
-Advertising storage, ad personalization, and advertising user data remain
-denied. No GA4 Measurement ID is stored in the repository; configure it in the
-GTM workspace.
+Yaldaverse loads Google Tag Manager container `GTM-PMGW86WV` immediately on the
+production GitHub Pages site. Vite removes the GTM snippets from development
+and test builds. Consent Mode defaults to denied before GTM loads. The
+analytics consent choice updates `analytics_storage`; advertising storage, ad
+personalization, and advertising user data remain denied.
 
 The consent record is versioned in local storage so a changed policy prompts
 for a new choice. Visitors can reopen **Privacy settings** in the footer to
@@ -17,14 +16,16 @@ text, Fal intentions, query strings, or other user-entered values.
 ## Connect GA4 in GTM
 
 1. Create or select the GA4 property and a web data stream for
-   `https://aradpilevarjavid.github.io/yaldaverse/`.
-2. In GTM, add a Google tag using the Measurement ID from that stream. Keep
+   `https://aradpilevarjavid.github.io/yaldaverse/`. The supplied Measurement
+   ID is `G-G7RXMQ1V38`.
+2. In GTM, add a Google tag with Measurement ID `G-G7RXMQ1V38`. Keep
    advertising features, remarketing, and ad-personalization tags disabled.
-3. Disable the Google tag's automatic page view (`send_page_view: false`).
+3. Require `analytics_storage` consent for the Google tag and all GA4 event
+   tags. The default consent state is denied; the site's consent control sends
+   an update only after a visitor chooses. Do not configure tags to send
+   analytics data while consent is denied.
+4. Disable the Google tag's automatic page view (`send_page_view: false`).
    Yaldaverse emits its own `page_view` event for React Router transitions.
-4. Configure the Google tag and every GA4 event tag to require
-   `analytics_storage` consent. Do not create advertising tags or no-JavaScript
-   tracking tags.
 5. Create one Custom Event trigger for each exact event name below, then create
    GA4 Event tags that forward the event parameters with the same names:
 
@@ -40,24 +41,22 @@ text, Fal intentions, query strings, or other user-entered values.
    Use Data Layer Variables for the listed parameters. Do not forward the
    browser's full URL, query string, referrer parameters, user-entered text,
    room identifiers, or user properties.
-6. Use GTM Preview to verify the consent-required behavior and tag mappings,
+6. Use GTM Preview to verify consent and tag mappings,
    then submit and publish the container. Preview the production site only;
    local previews intentionally do not load GTM.
 
 ## Verify collection
 
-After publishing, visit the production URL, choose **Allow analytics**, and
-confirm in Tag Assistant that the GTM container loads only after the choice.
-Check that refusing analytics produces no GTM/GA4 request and that changing a
-route emits one `page_view` in the data layer. Then check **Reports → Realtime**
-in GA4. For DebugView, use Tag Assistant preview against the production site
-after granting consent and confirm the six event names and their allowed
-parameters. Do not test by adding a Measurement ID to source or by enabling
-analytics on localhost.
+After publishing, visit the production URL and confirm in Tag Assistant that
+the GTM container loads immediately. With consent denied, verify that no GA4
+event tag fires; after allowing analytics, confirm that each route change
+produces exactly one `page_view` and that other events carry only the allowed
+parameters. Check **Reports → Realtime** in GA4. For DebugView, use Tag
+Assistant Preview against the production site after granting consent and
+confirm the six event names and their parameters.
 
-The standard `<noscript>` GTM iframe is included for compatibility and is
-removed from Vite's non-production HTML. A static GitHub Pages document cannot
-conditionally render that iframe based on a consent value when JavaScript is
-disabled. Keep all GTM no-JavaScript tags disabled; if policy requires blocking
-even the iframe request before consent, remove the noscript iframe or move to a
-host that can gate the response server-side.
+The repository change installs GTM but cannot configure or publish the
+container. Confirm that the Google tag and event tags are configured and
+published in GTM before expecting GA4 events. The standard `<noscript>` GTM
+iframe is also included for compatibility; configure no analytics tags to run
+without JavaScript.

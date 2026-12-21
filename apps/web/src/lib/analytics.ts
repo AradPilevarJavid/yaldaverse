@@ -54,24 +54,12 @@ export type AnalyticsEvent =
     }
   | { event: "language_changed"; language: Locale };
 
-type ConsentMode = {
-  analytics_storage: "granted" | "denied";
-  ad_storage: "denied";
-  ad_user_data: "denied";
-  ad_personalization: "denied";
-};
-
-type DataLayerItem =
-  | AnalyticsEvent
-  | { "gtm.start": number; event: "gtm.js" }
-  | ["consent", "update", ConsentMode]
-  | IArguments;
+type DataLayerItem = AnalyticsEvent | IArguments;
 
 declare global {
   interface Window {
     dataLayer?: DataLayerItem[];
     gtag?: (...args: unknown[]) => void;
-    yaldaverseGtmConsent?: (allowed: boolean) => void;
   }
 }
 
@@ -129,7 +117,12 @@ export function saveAnalyticsConsent(analytics: boolean): boolean {
 
 export function setTagManagerConsent(analytics: boolean): void {
   if (!isProductionAnalyticsOrigin()) return;
-  window.yaldaverseGtmConsent?.(analytics);
+  window.gtag?.("consent", "update", {
+    analytics_storage: analytics ? "granted" : "denied",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  });
 }
 
 export function trackAnalyticsEvent(event: AnalyticsEvent): boolean {

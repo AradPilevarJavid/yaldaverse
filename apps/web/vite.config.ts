@@ -16,7 +16,15 @@ export default defineConfig(({ mode }) => {
         name: "production-html-transform",
         transformIndexHtml(html) {
           if (mode !== "production") {
-            html = html.replace(/\s*<noscript>[\s\S]*?<\/noscript>/, "");
+            html = html
+              .replace(
+                /\s*<!-- yaldaverse-analytics-start -->[\s\S]*?<!-- yaldaverse-analytics-end -->/,
+                "",
+              )
+              .replace(
+                /\s*<!-- yaldaverse-gtm-noscript-start -->[\s\S]*?<!-- yaldaverse-gtm-noscript-end -->/,
+                "",
+              );
           }
           if (!publicAppUrl) {
             return html

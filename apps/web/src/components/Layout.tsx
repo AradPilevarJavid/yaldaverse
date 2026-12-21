@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useLocale } from "../locale";
-import { trackAnalyticsEvent, trackPageView } from "../lib/analytics";
+import {
+  readAnalyticsConsent,
+  setTagManagerConsent,
+  trackAnalyticsEvent,
+  trackPageView,
+} from "../lib/analytics";
 import { isOnlineAvailable } from "../lib/online";
 import { AnalyticsConsent } from "./AnalyticsConsent";
 
@@ -44,6 +49,10 @@ export function Layout() {
 
   const previousPath = useRef(location.pathname);
   const previousLocale = useRef(locale);
+  useEffect(() => {
+    setTagManagerConsent(readAnalyticsConsent()?.categories.analytics === true);
+  }, []);
+
   useEffect(() => {
     if (previousPath.current !== location.pathname) {
       previousPath.current = location.pathname;
