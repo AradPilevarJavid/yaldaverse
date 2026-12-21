@@ -298,9 +298,19 @@ export const en = {
     researchTitle: "Research participation",
     researchBody:
       "Research data collection is disabled by default and is not part of ordinary play. Any future participation will require explicit opt-in and a separate privacy procedure.",
-    noTrackingTitle: "No accounts or tracking",
+    consentTitle: "Optional analytics",
+    consentNotice:
+      "On the production site only, optional analytics helps us understand which activities are used. It sends page and activity IDs, game mode, language, and share action only—not names, room codes, Fal intentions, or user-written text. Advertising tracking stays off.",
+    allowAnalytics: "Allow analytics",
+    rejectAnalytics: "Reject analytics",
+    privacySettings: "Privacy settings",
+    consentSaveFailed: "Your choice could not be saved. Analytics will stay off.",
+    analyticsTitle: "Optional Google Analytics",
+    analyticsBody:
+      "If you allow analytics, the production GitHub Pages site sends limited events through Google Tag Manager for GA4. Event parameters do not include names, room codes, Fal intentions, poem text, or other user-written content. Advertising storage and ad personalization remain disabled. Google may receive standard connection metadata when its services load.",
+    noTrackingTitle: "No advertising tracking",
     noTrackingBody:
-      "Yaldaverse has no mandatory accounts, no advertising, and no third-party analytics. Share images are created on your device and are never uploaded to us.",
+      "Yaldaverse has no mandatory accounts or advertising tags. Optional analytics is off until you allow it. Share images are created on your device and are never uploaded to us.",
     clearTitle: "Clearing your data",
     clearBody: "You can remove saved games and preferences from this browser at any time.",
     wishesTitle: "Fal intentions",

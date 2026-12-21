@@ -9,6 +9,75 @@
       content="یلداورس — دورهمی دیجیتال شب یلدا: بازی، شعر فارسی و فال حافظ. Yaldaverse — a Persian-first digital gathering for Shab-e Yalda."
     />
     <title>یلداورس · Yaldaverse</title>
+    <script>
+      (function (w, d, s, l, i) {
+        var started = false;
+        w.yaldaverseGtmConsent = function (allowed) {
+          if (
+            "%MODE%" !== "production" ||
+            w.location.origin !== "https://aradpilevarjavid.github.io" ||
+            w.navigator.webdriver ||
+            !/^\/yaldaverse(?:\/|$)/.test(w.location.pathname)
+          ) {
+            return;
+          }
+
+          w[l] = w[l] || [];
+          var gtag =
+            w.gtag ||
+            function () {
+              w[l].push(arguments);
+            };
+          w.gtag = gtag;
+          gtag("consent", "update", {
+            analytics_storage: allowed ? "granted" : "denied",
+            ad_storage: "denied",
+            ad_user_data: "denied",
+            ad_personalization: "denied",
+          });
+
+          if (!allowed || started) return;
+          (function (w, d, s, l, i) {
+            w[l] = w[l] || [];
+            w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+            var firstScript = d.getElementsByTagName(s)[0];
+            var script = d.createElement(s);
+            var dataLayerQuery = l !== "dataLayer" ? "&l=" + l : "";
+            script.async = true;
+            script.src =
+              "https://www.googletagmanager.com/gtm.js?id=" + i + dataLayerQuery;
+            firstScript.parentNode.insertBefore(script, firstScript);
+          })(w, d, s, l, i);
+          started = true;
+        };
+
+        if (
+          "%MODE%" === "production" &&
+          w.location.origin === "https://aradpilevarjavid.github.io" &&
+          !w.navigator.webdriver &&
+          /^\/yaldaverse(?:\/|$)/.test(w.location.pathname)
+        ) {
+          try {
+            var consent = JSON.parse(
+              w.localStorage.getItem("yaldaverse.analytics-consent") || "null",
+            );
+            if (
+              consent &&
+              consent.policyVersion === "2026-12-21" &&
+              typeof consent.decidedAt === "string" &&
+              !Number.isNaN(Date.parse(consent.decidedAt)) &&
+              consent.categories &&
+              consent.categories.analytics === true &&
+              consent.categories.advertising === false
+            ) {
+              w.yaldaverseGtmConsent(true);
+            }
+          } catch {
+            // Consent storage may be unavailable; analytics remains disabled.
+          }
+        }
+      })(window, document, "script", "dataLayer", "GTM-PMGW86WV");
+    </script>
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%icon.svg" />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <link rel="apple-touch-icon" href="%BASE_URL%icon.svg" />
@@ -27,6 +96,15 @@
     <meta name="twitter:image" content="__PUBLIC_OG_IMAGE__" />
   </head>
   <body>
+    <noscript>
+      <iframe
+        src="https://www.googletagmanager.com/ns.html?id=GTM-PMGW86WV"
+        height="0"
+        width="0"
+        title="Google Tag Manager"
+        style="display: none; visibility: hidden"
+      ></iframe>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

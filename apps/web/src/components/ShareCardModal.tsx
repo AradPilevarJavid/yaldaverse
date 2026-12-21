@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ShareCardProps, ShareFormat } from "@yaldaverse/shared";
 import { useLocale } from "../locale";
+import { gameModeFor, trackAnalyticsEvent } from "../lib/analytics";
 import { copyText } from "../lib/clipboard";
 import { canvasToBlob, renderShareCard } from "../lib/shareCard";
 
@@ -64,6 +65,13 @@ export function ShareCardModal({
   }, [open, card, format, t.share.rendering, t.share.downloadFailed]);
 
   const handleDownload = useCallback(async () => {
+    trackAnalyticsEvent({
+      event: "share_clicked",
+      game_id: card.activity,
+      game_mode: gameModeFor(card.activity),
+      share_method: "download",
+      language: card.locale,
+    });
     setBusy(true);
     let objectUrl: string | null = null;
     try {
@@ -87,6 +95,13 @@ export function ShareCardModal({
   }, [card, format, t.share.downloadFailed]);
 
   const handleNativeShare = useCallback(async () => {
+    trackAnalyticsEvent({
+      event: "share_clicked",
+      game_id: card.activity,
+      game_mode: gameModeFor(card.activity),
+      share_method: "native",
+      language: card.locale,
+    });
     setBusy(true);
     try {
       const canvas = await renderShareCard(card, format);
@@ -112,11 +127,23 @@ export function ShareCardModal({
   }, [card, format, shareUrl, t.share]);
 
   const handleCopy = useCallback(
-    async (text: string, success: string, failure: string) => {
+    async (
+      text: string,
+      success: string,
+      failure: string,
+      method: "copy_link" | "copy_challenge",
+    ) => {
+      trackAnalyticsEvent({
+        event: "share_clicked",
+        game_id: card.activity,
+        game_mode: gameModeFor(card.activity),
+        share_method: method,
+        language: card.locale,
+      });
       const ok = await copyText(text);
       setStatus(ok ? success : failure);
     },
-    [],
+    [card.activity, card.locale],
   );
 
   if (!open) return null;
@@ -200,7 +227,7 @@ export function ShareCardModal({
         <button
           type="button"
           className="button-secondary"
-          onClick={() => handleCopy(shareUrl, t.share.copied, t.share.copyFailed)}
+          onClick={() => handleCopy(shareUrl, t.share.copied, t.share.copyFailed, "copy_link")}
         >
           {t.share.copyLink}
         </button>
@@ -208,7 +235,14 @@ export function ShareCardModal({
           <button
             type="button"
             className="button-secondary"
-            onClick={() => handleCopy(challengeUrl, t.poetry.challengeCopied, t.share.copyFailed)}
+            onClick={() =>
+              handleCopy(
+                challengeUrl,
+                t.poetry.challengeCopied,
+                t.share.copyFailed,
+                "copy_challenge",
+              )
+            }
           >
             {challengeLabel ?? t.common.challenge}
           </button>

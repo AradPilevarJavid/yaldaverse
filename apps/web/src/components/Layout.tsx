@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useLocale } from "../locale";
+import { trackAnalyticsEvent, trackPageView } from "../lib/analytics";
 import { isOnlineAvailable } from "../lib/online";
+import { AnalyticsConsent } from "./AnalyticsConsent";
 
 export function PomegranateMark({ size = 40 }: { size?: number }) {
   return (
@@ -36,18 +38,24 @@ export function PomegranateMark({ size = 40 }: { size?: number }) {
 }
 
 export function Layout() {
-  const { t, toggleLocale } = useLocale();
+  const { t, locale, toggleLocale } = useLocale();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
   const previousPath = useRef(location.pathname);
+  const previousLocale = useRef(locale);
   useEffect(() => {
     if (previousPath.current !== location.pathname) {
       previousPath.current = location.pathname;
       document.getElementById("main-content")?.focus();
     }
+    if (previousLocale.current !== locale) {
+      previousLocale.current = locale;
+      trackAnalyticsEvent({ event: "language_changed", language: locale });
+    }
     setMenuOpen(false);
-  }, [location.pathname]);
+    trackPageView(location.pathname, locale);
+  }, [location.pathname, locale]);
 
   const links: { to: string; label: string }[] = [
     { to: "/party", label: t.nav.party },
@@ -134,6 +142,7 @@ export function Layout() {
             <Link to="/about">{t.nav.about}</Link>
             <Link to="/privacy">{t.nav.privacy}</Link>
           </nav>
+          <AnalyticsConsent />
         </div>
       </footer>
     </div>
