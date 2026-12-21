@@ -11,24 +11,14 @@ import {
   type ServerToClientEvents,
 } from "@yaldaverse/shared";
 import { useLocale } from "../locale";
-import { appBaseUrl, copyText } from "../lib/clipboard";
+import { appRouteUrl, copyText } from "../lib/clipboard";
+import { getOnlineServerUrl, isOnlineAvailable } from "../lib/online";
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 const SESSION_KEY = "yaldaverse.online.session";
 
 type SavedSession = { code: string; token: string; playerId: string };
-
-function serverUrl(): string {
-  const configured = import.meta.env.VITE_SERVER_URL as string | undefined;
-  if (configured && configured.trim()) return configured.replace(/\/$/, "");
-  if (import.meta.env.DEV) return "http://localhost:8787";
-  if (typeof window !== "undefined") {
-    const host = window.location.hostname;
-    if (host === "localhost" || host === "127.0.0.1") return "http://127.0.0.1:8787";
-  }
-  return "";
-}
 
 function loadSession(): SavedSession | null {
   try {
@@ -75,6 +65,7 @@ export function OnlinePage() {
   const socketRef = useRef<GameSocket | null>(null);
   const sessionRef = useRef<SavedSession | null>(null);
   const { online } = t;
+  const onlineAvailable = isOnlineAvailable();
 
   const errorMessage = useCallback(
     (code: ApiErrorCode): string => {
@@ -123,7 +114,7 @@ export function OnlinePage() {
   }, []);
 
   const ensureSocket = useCallback((): GameSocket | null => {
-    const url = serverUrl();
+    const url = getOnlineServerUrl();
     if (!url) {
       setError(online.serverUrlMissing);
       return null;
@@ -188,7 +179,7 @@ export function OnlinePage() {
 
   useEffect(() => {
     const existing = loadSession();
-    if (existing && serverUrl()) {
+    if (existing && getOnlineServerUrl()) {
       sessionRef.current = existing;
       ensureSocket();
     }
@@ -274,7 +265,7 @@ export function OnlinePage() {
   const allReady = others.every((player) => player.ready);
   const canStart = room !== null && room.players.filter((player) => player.connected).length >= 2 && allReady;
   const inviteCode = room?.code ?? codeInput;
-  const inviteUrl = room ? `${appBaseUrl()}/online?room=${room.code}` : "";
+  const inviteUrl = room ? appRouteUrl("online", `room=${room.code}`) : "";
 
   const standings = room?.standings ?? null;
 
@@ -297,6 +288,24 @@ export function OnlinePage() {
       )}
     </>
   );
+
+  if (!onlineAvailable) {
+    return (
+      <section className="page page--wide" aria-labelledby="online-title">
+        <span className="page__eyebrow">{t.nav.online}</span>
+        <h1 id="online-title" className="page__title">
+          {online.title}
+        </h1>
+        <p className="page__description">{online.serverUrlMissing}</p>
+        <p className="hint">{online.localOnlyNote}</p>
+        <div className="page__actions">
+          <Link className="button-secondary" to="/">
+            {t.common.backHome}
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   if (!room) {
     return (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useLocale } from "../locale";
+import { isOnlineAvailable } from "../lib/online";
 
 export function PomegranateMark({ size = 40 }: { size?: number }) {
   return (
@@ -53,13 +54,20 @@ export function Layout() {
     { to: "/poetry", label: t.nav.poetry },
     { to: "/persona", label: t.nav.persona },
     { to: "/fal", label: t.nav.fal },
-    { to: "/online", label: t.nav.online },
+    ...(isOnlineAvailable() ? [{ to: "/online", label: t.nav.online }] : []),
     { to: "/culture", label: t.nav.culture },
   ];
 
   return (
     <div className="site">
-      <a className="skip-link" href="#main-content">
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
         {t.skipToContent}
       </a>
       <header className="site-header">

@@ -54,4 +54,4 @@ All fixtures in `packages/content/src/fixtures/` use version `1.0.0-draft`. They
 - Human review sign-off for any collection.
 - Verified edition numbers and reuse terms for poetry sources.
 - Original illustrations for personas if desired (currently emoji emblems plus CSS/SVG art).
-- Open-source license selection by the maintainer.
+- Review of the repository's custom MIT + No Claude License and separate content reuse terms.

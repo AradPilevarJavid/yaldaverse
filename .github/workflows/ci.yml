@@ -19,74 +19,128 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      code: ${{ steps.filter.outputs.code }}
+      application: ${{ steps.filter.outputs.application }}
+      content: ${{ steps.filter.outputs.content }}
+      tests: ${{ steps.filter.outputs.tests }}
+      dependencies: ${{ steps.filter.outputs.dependencies }}
+      deployment: ${{ steps.filter.outputs.deployment }}
+      documentation: ${{ steps.filter.outputs.documentation }}
+      agents: ${{ steps.filter.outputs.agents }}
+      relevant: ${{ steps.filter.outputs.relevant }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$BASE_SHA"
+            head="$HEAD_SHA"
+          elif [[ "$EVENT_NAME" == "push" && "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+            base="$BEFORE_SHA"
+            head="$HEAD_SHA"
+          else
+            for name in application content tests dependencies deployment documentation agents relevant; do
+              echo "$name=true" >> "$GITHUB_OUTPUT"
+            done
             exit 0
           fi
-          base="${{ github.event.pull_request.base.sha }}"
-          head="${{ github.event.pull_request.head.sha }}"
-          files=$(git diff --name-only "$base...$head" || true)
-          if echo "$files" | grep -qvE '^(docs/|README\.md$|CONTRIBUTING\.md$|CHANGELOG\.md$|\.github/ISSUE_TEMPLATE/)'; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "code=false" >> "$GITHUB_OUTPUT"
+
+          if ! git diff --name-only "$base" "$head" > changed-files.txt; then
+            for name in application content tests dependencies deployment documentation agents relevant; do
+              echo "$name=true" >> "$GITHUB_OUTPUT"
+            done
+            exit 0
           fi
 
-  static:
-    name: Static checks
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run validate:content
-      - run: npm test
-      - run: npm run test:coverage
-      - run: npm run build
-      - name: Upload coverage report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: coverage/
-          if-no-files-found: ignore
+          application=false
+          content=false
+          tests=false
+          dependencies=false
+          deployment=false
+          documentation=false
+          agents=false
 
-  e2e:
-    name: End-to-end tests
-    needs: [changes, static]
-    if: needs.changes.outputs.code == 'true'
+          while IFS= read -r path; do
+            case "$path" in
+              tests/*|**/*.test.ts|**/*.test.tsx|**/*.spec.ts|**/*.spec.tsx) tests=true ;;
+            esac
+            case "$path" in
+              package.json|package-lock.json|apps/*/package.json|packages/*/package.json) dependencies=true ;;
+            esac
+            case "$path" in
+              .github/workflows/*|apps/web/vite.config.ts|apps/web/public/*|apps/web/index.html|vercel.json|Dockerfile.server)
+                deployment=true ;;
+            esac
+            case "$path" in
+              *.md|docs/*|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE/*) documentation=true ;;
+            esac
+
+            case "$path" in
+              apps/web/*|apps/server/*|packages/game-engine/*|packages/i18n/*|packages/shared/*|scripts/*|*.config.*|tsconfig*.json|eslint.config.*)
+                application=true ;;
+              packages/content/*)
+                content=true ;;
+              tests/*|**/*.test.ts|**/*.test.tsx|**/*.spec.ts|**/*.spec.tsx)
+                tests=true ;;
+              package.json|package-lock.json|apps/*/package.json|packages/*/package.json)
+                dependencies=true ;;
+              .github/workflows/*|apps/web/vite.config.ts|apps/web/public/*|apps/web/index.html|vercel.json|Dockerfile.server)
+                deployment=true ;;
+              AGENTS.md|AGENTS.override.md|.github/copilot-instructions.md|.github/instructions/*|.github/agents/*)
+                agents=true ;;
+              *.md|docs/*|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE/*)
+                documentation=true ;;
+              *)
+                application=true ;;
+            esac
+          done < changed-files.txt
+
+          relevant=false
+          if [[ "$application" == "true" || "$content" == "true" || "$tests" == "true" || "$dependencies" == "true" || "$deployment" == "true" ]]; then
+            relevant=true
+          fi
+          {
+            echo "application=$application"
+            echo "content=$content"
+            echo "tests=$tests"
+            echo "dependencies=$dependencies"
+            echo "deployment=$deployment"
+            echo "documentation=$documentation"
+            echo "agents=$agents"
+            echo "relevant=$relevant"
+          } >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Verify
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    uses: ./.github/workflows/verify.yml
+
+  required-check:
+    name: Required verification
+    if: always()
+    needs: [changes, verify]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
+      - name: Require verification when production inputs changed
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          RELEVANT: ${{ needs.changes.outputs.relevant }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+        run: |
+          if [[ "$CHANGES_RESULT" != "success" ]]; then
+            echo "Change detection did not complete successfully." >&2
+            exit 1
+          fi
+          if [[ "$RELEVANT" == "true" && "$VERIFY_RESULT" != "success" ]]; then
+            echo "Production-relevant changes require successful verification (result: $VERIFY_RESULT)." >&2
+            exit 1
+          fi

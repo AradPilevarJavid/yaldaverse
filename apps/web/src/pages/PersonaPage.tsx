@@ -12,7 +12,7 @@ import type { ShareCardProps } from "@yaldaverse/shared";
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
-import { appBaseUrl, copyText } from "../lib/clipboard";
+import { appBaseUrl, appRouteUrl, copyText } from "../lib/clipboard";
 import { validatePersonaSession } from "../lib/validators";
 import { ShareCardModal } from "../components/ShareCardModal";
 
@@ -85,9 +85,9 @@ export function PersonaPage() {
   const challengeUrl = useMemo(() => {
     if (!result) return "";
     try {
-      return `${appBaseUrl()}/persona?c=${encodePersonaChallenge(result.id)}`;
+      return appRouteUrl("persona", `c=${encodePersonaChallenge(result.id)}`);
     } catch {
-      return `${appBaseUrl()}/persona`;
+      return appRouteUrl("persona");
     }
   }, [result]);
 
@@ -243,7 +243,7 @@ export function PersonaPage() {
             open={shareOpen}
             onClose={() => setShareOpen(false)}
             card={shareCard}
-            shareUrl={appBaseUrl() + "/persona"}
+            shareUrl={appRouteUrl("persona")}
             challengeUrl={challengeUrl}
             challengeLabel={t.persona.challengeFriend}
           />

@@ -6,7 +6,7 @@ import type { ShareCardProps } from "@yaldaverse/shared";
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
-import { appBaseUrl } from "../lib/clipboard";
+import { appBaseUrl, appRouteUrl } from "../lib/clipboard";
 import { validateFalSession } from "../lib/validators";
 import { ShareCardModal } from "../components/ShareCardModal";
 
@@ -216,7 +216,7 @@ export function FalPage() {
           open={shareOpen}
           onClose={() => setShareOpen(false)}
           card={shareCard}
-          shareUrl={`${appBaseUrl()}/fal`}
+          shareUrl={appRouteUrl("fal")}
         />
       )}
     </section>
