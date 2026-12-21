@@ -19,7 +19,7 @@ Version `0.1.0`. The features listed below are implemented and tested.
 
 ## Demo:
 
-<img src="assets/screenShot.png" width="400" alt="Login screen">
+<img src="assets/screenShot.png" alt="Login screen">
 
 
 ## Features
