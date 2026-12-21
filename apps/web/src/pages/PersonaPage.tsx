@@ -12,6 +12,7 @@ import type { ShareCardProps } from "@yaldaverse/shared";
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
+import { trackAnalyticsEvent } from "../lib/analytics";
 import { appBaseUrl, appRouteUrl, copyText } from "../lib/clipboard";
 import { validatePersonaSession } from "../lib/validators";
 import { ShareCardModal } from "../components/ShareCardModal";
@@ -69,7 +70,13 @@ export function PersonaPage() {
     setError(null);
     setNotice(null);
     setState({ index: 0, answers: {}, finished: false });
-  }, [setState]);
+    trackAnalyticsEvent({
+      event: "game_started",
+      game_id: "persona",
+      game_mode: "solo",
+      language: locale,
+    });
+  }, [locale, setState]);
 
   const result = useMemo(() => {
     if (!state || !state.finished) return null;
@@ -329,6 +336,12 @@ export function PersonaPage() {
                 return;
               }
               setState({ ...state, finished: true, index: total - 1 });
+              trackAnalyticsEvent({
+                event: "game_completed",
+                game_id: "persona",
+                game_mode: "solo",
+                language: locale,
+              });
             }}
           >
             {t.persona.finish}

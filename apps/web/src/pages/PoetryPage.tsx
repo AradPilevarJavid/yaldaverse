@@ -17,6 +17,7 @@ import { POETRY_ROUND_CHOICES, type ShareCardProps } from "@yaldaverse/shared";
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
+import { trackAnalyticsEvent } from "../lib/analytics";
 import { appBaseUrl, appRouteUrl } from "../lib/clipboard";
 import { ShareCardModal } from "../components/ShareCardModal";
 
@@ -74,12 +75,18 @@ export function PoetryPage() {
         });
         setState(next);
         setNotice(null);
+        trackAnalyticsEvent({
+          event: "game_started",
+          game_id: "poetry",
+          game_mode: "solo",
+          language: locale,
+        });
       } catch {
         setStartError(t.poetry.challengeUnknownPairs);
         setNotice(null);
       }
     },
-    [setState, t.poetry.challengeUnknownPairs],
+    [locale, setState, t.poetry.challengeUnknownPairs],
   );
 
   const challengeUrl = useMemo(() => {
@@ -276,7 +283,18 @@ export function PoetryPage() {
             type="button"
             className="cta"
             data-testid="poetry-next"
-            onClick={() => setState(advancePoetry(state))}
+            onClick={() => {
+              const next = advancePoetry(state);
+              if (next.phase === "finished") {
+                trackAnalyticsEvent({
+                  event: "game_completed",
+                  game_id: "poetry",
+                  game_mode: "solo",
+                  language: locale,
+                });
+              }
+              setState(next);
+            }}
           >
             {state.roundIndex + 1 >= totalRounds ? t.poetry.finish : t.poetry.nextRound}
           </button>

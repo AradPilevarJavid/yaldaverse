@@ -13,6 +13,7 @@ export function PrivacyPage() {
     { title: t.privacy.multiplayerTitle, body: t.privacy.multiplayerBody },
     { title: t.privacy.researchTitle, body: t.privacy.researchBody },
     { title: t.privacy.noTrackingTitle, body: t.privacy.noTrackingBody },
+    { title: t.privacy.analyticsTitle, body: t.privacy.analyticsBody },
     { title: t.privacy.wishesTitle, body: t.privacy.wishesBody },
   ];
 

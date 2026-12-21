@@ -6,6 +6,7 @@ import type { ShareCardProps } from "@yaldaverse/shared";
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
+import { trackAnalyticsEvent } from "../lib/analytics";
 import { appBaseUrl, appRouteUrl } from "../lib/clipboard";
 import { validateFalSession } from "../lib/validators";
 import { ShareCardModal } from "../components/ShareCardModal";
@@ -55,8 +56,14 @@ export function FalPage() {
       const selected = selectFalPoem(falPoems, seed, previousPoemId);
       setState({ poemId: selected.id, previousId: previousPoemId });
       setStep("reveal");
+      trackAnalyticsEvent({
+        event: "fal_hafez_drawn",
+        game_id: "fal",
+        game_mode: "solo",
+        language: locale,
+      });
     }, delay);
-  }, [setState, state?.poemId]);
+  }, [locale, setState, state?.poemId]);
 
   const anotherReading = useCallback(() => {
     clearPendingTimer();

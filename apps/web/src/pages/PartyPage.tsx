@@ -37,6 +37,7 @@ import {
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
+import { trackAnalyticsEvent } from "../lib/analytics";
 import { appBaseUrl, appRouteUrl } from "../lib/clipboard";
 import { ShareCardModal } from "../components/ShareCardModal";
 
@@ -128,6 +129,12 @@ export function PartyPage() {
           rotateStart: true,
         }),
       );
+      trackAnalyticsEvent({
+        event: "game_started",
+        game_id: "party",
+        game_mode: "local_party",
+        language: locale,
+      });
     } catch {
       setError(t.party.notEnoughContent);
     }
@@ -599,7 +606,18 @@ export function PartyPage() {
           <button
             type="button"
             className="cta"
-            onClick={() => setState(prepareHandoff(advanceParty(state, Date.now())))}
+            onClick={() => {
+              const next = prepareHandoff(advanceParty(state, Date.now()));
+              if (next.phase === "finished") {
+                trackAnalyticsEvent({
+                  event: "game_completed",
+                  game_id: "party",
+                  game_mode: "local_party",
+                  language: locale,
+                });
+              }
+              setState(next);
+            }}
             data-testid="party-next-round"
           >
             {isLast ? t.party.showFinalResults : t.party.nextRound}

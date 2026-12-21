@@ -13,8 +13,11 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       {
-        name: "production-social-metadata",
+        name: "production-html-transform",
         transformIndexHtml(html) {
+          if (mode !== "production") {
+            html = html.replace(/\s*<noscript>[\s\S]*?<\/noscript>/, "");
+          }
           if (!publicAppUrl) {
             return html
               .replace(/\s*<link rel="canonical"[^>]*\/>/, "")
