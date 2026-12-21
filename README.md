@@ -181,3 +181,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), and [docs/
 **Built for Yalda. Designed to last beyond one night.**
 
 یلداتون مبارک 🍉
+
