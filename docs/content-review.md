@@ -1,27 +1,57 @@
-# Content Review Status (M1 draft fixtures)
+# Content review status
 
-All fixtures in `packages/content/src/fixtures/` use version `1.0.0-draft`. They pass the
-content schemas and engine tests, but they are **draft launch content** and need human
-review before v0.1.0, as required by README section 3.2 and section 10.
+All fixtures in `packages/content/src/fixtures/` use version `1.0.0-draft`. They pass schema validation (`npm run validate:content`) and content tests, but they are **draft launch content** and need human review before a public launch.
 
-## Persian Riddles and Yalda Trivia
+## Current collection sizes
 
-- Original questions written for Yaldaverse.
-- Reviewers should check Persian wording, factual accuracy, and cultural framing
-  (especially the Mithra-root question).
+| Collection | Count | Target |
+| --- | --- | --- |
+| Persian riddles | 30 | 30 |
+| Yalda trivia | 40 | 40 |
+| Hafez or AI pairs | 20 | 20 |
+| Guess the Word prompts | 41 | 40 |
+| Charades prompts | 40 | 40 |
+| Emoji riddles | 20 | 20 |
+| Fal-e Hafez poems | 15 | 15 |
+| Persona quiz questions | 8 | 8–10 |
+| Personas | 6 | 6 |
 
-## Hafez or AI? poetry pairs
+## Persian riddles, trivia, word prompts, charades, emoji riddles
 
-- Authentic excerpts are famous opening couplets of Hafez (14th century, public domain).
-- `sourceReference` uses the ghazal opening line instead of a ghazal number. A reviewer must
-  add the verified edition (publisher, year, page or ghazal number) and reuse terms.
-- AI excerpts are model-style drafts recorded as `modelId: "draft-llm-2026-12"`,
-  `promptVersion: "draft-v1"`, generated `2026-12-20`. A human reviewer must check each
-  excerpt for quality, comparability, and accidental copying of Hafez lines.
-- Explanations are draft observations about structure and imagery, not research claims.
+- Written in Persian and English for Yaldaverse.
+- Reviewers should check Persian wording, punctuation, half-spaces, factual accuracy, and cultural framing.
+- Every choice item has a correct answer key, an explanation, a difficulty, and a content version.
+- Emoji riddles include emoji sequences and explanations in both languages.
 
-## Not yet included (M2)
+## Hafez or AI poetry pairs
 
-- Fal-e Hafez poems and curated reflective readings.
-- Persona quiz questions, persona descriptions, and illustrations.
-- Bundled fonts and artwork.
+- **Authentic excerpts:** famous verses of Hafez (14th century, public domain). `sourceReference` currently uses the ghazal opening line. A reviewer must add a verified edition (publisher, year, page or ghazal number) and check reuse terms for the digital source.
+- **Generated excerpts:** model-style drafts recorded as `modelId: "draft-llm-2026-12"`, `promptVersion: "draft-v1"`, generated `2026-12-20`. These placeholders are intentionally preserved and must not be promoted to a real model identifier without actual model records.
+- A human reviewer must check every generated excerpt for quality, comparability, and accidental copying. A test checks that no generated line matches any authentic line after normalization; that test does not replace human review.
+- Explanations are draft observations, not research claims.
+- The schema rejects verified content (`contentVersion` without `draft`) that keeps a draft model ID.
+
+## Fal-e Hafez
+
+- 15 poems with source titles, source references, reuse notes, and curated reflective readings in Persian and English.
+- Interpretations are labelled in the app as reflections, not predictions.
+- Line breaks are preserved with `white-space: pre-line` and `dir="rtl" lang="fa"`.
+- Reviewers must verify edition references and reuse notes.
+
+## Persona quiz
+
+- 8 humorous questions, 6 personas, integer weights. Every persona is reachable (tested).
+- Persona names match the product brief. The quiz is labelled as entertainment, not a psychological assessment.
+- Traits use an emoji emblem rather than a bespoke raster illustration. A reviewer may replace emblems with original illustrations before launch.
+
+## Cultural page
+
+- Written carefully to avoid unsupported historical claims and to describe regional variety.
+- The page states that it is a brief overview, not a substitute for detailed sources. A reviewer should add specific reliable references before launch.
+
+## Not yet done
+
+- Human review sign-off for any collection.
+- Verified edition numbers and reuse terms for poetry sources.
+- Original illustrations for personas if desired (currently emoji emblems plus CSS/SVG art).
+- Open-source license selection by the maintainer.

@@ -1,79 +1,185 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { poetryPairs, riddles, trivia } from "@yaldaverse/content";
+import {
+  charadePrompts,
+  emojiRiddles,
+  poetryPairs,
+  riddles,
+  trivia,
+  wordPrompts,
+} from "@yaldaverse/content";
 import {
   advanceParty,
   buildPartyRounds,
   currentRound,
   currentTeam,
+  expirePartyTurn,
   getStandings,
+  isPromptKind,
   roundKindLabel,
   startPartyGame,
   submitPartyAnswer,
+  validatePartyState,
   type PartyState,
 } from "@yaldaverse/game-engine";
 import { format } from "@yaldaverse/i18n";
-import type { LocalizedText } from "@yaldaverse/shared";
-import { useSessionState } from "../hooks/useSessionState";
+import {
+  MAX_TEAM_NAME_LENGTH,
+  MAX_TEAMS,
+  MIN_TEAMS,
+  PARTY_CATEGORIES,
+  PARTY_ROUND_CHOICES,
+  PARTY_TIMER_CHOICES,
+  type PartyCategory,
+  type PromptOutcome,
+  type ShareCardProps,
+} from "@yaldaverse/shared";
+import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
+import { appBaseUrl } from "../lib/clipboard";
+import { ShareCardModal } from "../components/ShareCardModal";
 
-const MAX_TEAMS = 6;
-const ROUND_CHOICES = [3, 5] as const;
+type CategoryKey = "modeAll" | "modeRiddle" | "modeTrivia" | "modePoetry" | "modeWord" | "modeCharades" | "modeEmoji";
 
-function isPartyState(value: unknown): value is PartyState {
-  if (typeof value !== "object" || value === null) return false;
-  const candidate = value as Partial<PartyState>;
-  return (
-    Array.isArray(candidate.rounds) &&
-    Array.isArray(candidate.teams) &&
-    typeof candidate.roundIndex === "number" &&
-    typeof candidate.scorePerCorrect === "number" &&
-    typeof candidate.phase === "string"
-  );
-}
-
-function textOf(value: LocalizedText, locale: "fa" | "en"): string {
-  return value[locale];
-}
+const CATEGORY_LABELS: Record<PartyCategory, CategoryKey> = {
+  all: "modeAll",
+  riddle: "modeRiddle",
+  trivia: "modeTrivia",
+  poetry: "modePoetry",
+  word: "modeWord",
+  charades: "modeCharades",
+  emoji: "modeEmoji",
+};
 
 export function PartyPage() {
   const { t, locale } = useLocale();
-  const [state, setState] = useSessionState<PartyState>("yaldaverse.party.state", isPartyState);
+  const { value: state, setValue: setState, recovered, dismissRecovered } = useActivityState(
+    "party",
+    validatePartyState,
+  );
   const [teamNames, setTeamNames] = useState<string[]>(["", ""]);
   const [roundCount, setRoundCount] = useState<number>(3);
+  const [category, setCategory] = useState<PartyCategory>("all");
+  const [timerSeconds, setTimerSeconds] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [anonymize, setAnonymize] = useState(false);
+  const [now, setNow] = useState<number>(() => Date.now());
+  const statusRef = useRef<HTMLDivElement | null>(null);
 
-  const validTeams = useMemo(
-    () =>
-      teamNames
-        .map((name, index) => ({ id: `team-${index + 1}`, name: name.trim() }))
-        .filter((team) => team.name.length > 0),
-    [teamNames],
-  );
-
-  function handleStart() {
+  const handleStart = useCallback(() => {
     setError(null);
-    if (validTeams.length < 2) {
+    const trimmed = teamNames.map((name) => name.trim());
+    if (trimmed.some((name) => name.length > MAX_TEAM_NAME_LENGTH)) {
+      setError(t.party.nameTooLong);
+      return;
+    }
+    if (trimmed.some((name) => name.length === 0) || trimmed.length < MIN_TEAMS) {
       setError(t.party.needTwoTeams);
+      return;
+    }
+    const lowered = trimmed.map((name) => name.toLocaleLowerCase(locale === "fa" ? "fa" : "en"));
+    if (new Set(lowered).size !== lowered.length) {
+      setError(t.party.duplicateTeamNames);
       return;
     }
     try {
       const seed = Math.floor(Math.random() * 1_000_000_000);
-      const rounds = buildPartyRounds({ riddles, trivia, pairs: poetryPairs }, roundCount, seed);
-      setState(startPartyGame({ teams: validTeams, rounds }));
+      const rounds = buildPartyRounds(
+        {
+          riddles,
+          trivia,
+          pairs: poetryPairs,
+          emoji: emojiRiddles,
+          words: wordPrompts,
+          charades: charadePrompts,
+        },
+        roundCount,
+        seed,
+        { categories: [category] },
+      );
+      const teams = trimmed.map((name, index) => ({ id: `team-${index + 1}`, name }));
+      setState(
+        startPartyGame({
+          teams,
+          rounds,
+          turnTimeMs: timerSeconds > 0 ? timerSeconds * 1000 : null,
+          now: Date.now(),
+          rotateStart: true,
+        }),
+      );
     } catch {
-      setError(t.party.needTwoTeams);
+      setError(t.party.notEnoughContent);
     }
-  }
+  }, [category, locale, roundCount, setState, t, teamNames, timerSeconds]);
+
+  // Countdown driven by explicit deadlines so background tabs stay accurate.
+  useEffect(() => {
+    if (state?.phase !== "question" || state.turnDeadline === null) return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const interval = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (state.turnDeadline !== null && current >= state.turnDeadline) {
+        setState(expirePartyTurn(state, current));
+      }
+    }, 250);
+    const onVisible = () => tick();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [state, setState]);
+
+  useEffect(() => {
+    if (recovered) dismissRecovered();
+  }, [recovered, dismissRecovered]);
+
+  const standingRows = useMemo(() => (state ? getStandings(state) : []), [state]);
+
+  const shareCard: ShareCardProps | null = useMemo(() => {
+    if (!state || state.phase !== "finished") return null;
+    const winners = standingRows.filter((row) => row.rank === 1);
+    const names = winners.map((winner) => winner.name).join(" · ");
+    const resolution =
+      winners.length > 1 ? format(t.party.shareTie, { names }) : format(t.party.shareWinners, { names });
+    const details = standingRows.map((row, index) => {
+      const name = anonymize ? format(t.share.teamFallback, { number: index + 1 }) : row.name;
+      return `#${row.rank} ${name} — ${row.score}`;
+    });
+    return {
+      activity: "party",
+      title: t.party.shareTitle,
+      result: resolution,
+      subtitle: t.party.shareSubtitle,
+      details,
+      emblem: "🍉",
+      locale,
+      appUrl: appBaseUrl(),
+    };
+  }, [anonymize, locale, standingRows, state, t]);
 
   if (state === null) {
     return (
       <section className="page page--wide" aria-labelledby="party-setup-title">
-        <span className="page__status">{t.nav.party}</span>
+        <span className="page__eyebrow">{t.nav.party}</span>
         <h1 id="party-setup-title" className="page__title">
           {t.party.setupTitle}
         </h1>
         <p className="page__description">{t.party.setupSubtitle}</p>
+
+        <div className="info-card">
+          <h2 className="info-card__title">{t.party.instructionsTitle}</h2>
+          <ol className="instruction-list">
+            <li>{t.party.instruction1}</li>
+            <li>{t.party.instruction2}</li>
+            <li>{t.party.instruction3}</li>
+          </ol>
+        </div>
 
         <form
           className="setup-form"
@@ -96,7 +202,7 @@ export function PartyPage() {
                       id={`team-${index}`}
                       type="text"
                       value={name}
-                      maxLength={24}
+                      maxLength={MAX_TEAM_NAME_LENGTH + 8}
                       placeholder={format(t.party.teamNamePlaceholder, { number })}
                       onChange={(event) => {
                         const next = [...teamNames];
@@ -104,10 +210,10 @@ export function PartyPage() {
                         setTeamNames(next);
                       }}
                     />
-                    {teamNames.length > 2 && (
+                    {teamNames.length > MIN_TEAMS && (
                       <button
                         type="button"
-                        className="button-ghost"
+                        className="icon-button"
                         aria-label={format(t.party.removeTeam, { number })}
                         onClick={() => setTeamNames(teamNames.filter((_, i) => i !== index))}
                       >
@@ -132,7 +238,7 @@ export function PartyPage() {
           <fieldset className="field">
             <legend>{t.party.roundCountLabel}</legend>
             <div className="choice-row">
-              {ROUND_CHOICES.map((count) => (
+              {PARTY_ROUND_CHOICES.map((count) => (
                 <label key={count} className={`choice-pill${roundCount === count ? " is-selected" : ""}`}>
                   <input
                     type="radio"
@@ -145,6 +251,48 @@ export function PartyPage() {
                 </label>
               ))}
             </div>
+            {roundCount === 10 && <p className="hint">{t.party.tenRoundsHint}</p>}
+          </fieldset>
+
+          <fieldset className="field">
+            <legend>{t.party.modeLabel}</legend>
+            <div className="choice-row">
+              {PARTY_CATEGORIES.map((item) => (
+                <label key={item} className={`choice-pill${category === item ? " is-selected" : ""}`}>
+                  <input
+                    type="radio"
+                    name="category"
+                    value={item}
+                    checked={category === item}
+                    onChange={() => setCategory(item)}
+                  />
+                  {t.party[CATEGORY_LABELS[item]]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="field">
+            <legend>{t.party.timerLabel}</legend>
+            <div className="choice-row">
+              {PARTY_TIMER_CHOICES.map((seconds) => (
+                <label key={seconds} className={`choice-pill${timerSeconds === seconds ? " is-selected" : ""}`}>
+                  <input
+                    type="radio"
+                    name="timer"
+                    value={seconds}
+                    checked={timerSeconds === seconds}
+                    onChange={() => setTimerSeconds(seconds)}
+                  />
+                  {seconds === 0
+                    ? t.party.timerOff
+                    : seconds === 30
+                      ? t.party.timer30
+                      : t.party.timer60}
+                </label>
+              ))}
+            </div>
+            {timerSeconds > 0 && <p className="hint">{t.party.timerNote}</p>}
           </fieldset>
 
           {error && (
@@ -168,63 +316,136 @@ export function PartyPage() {
 
   const round = currentRound(state);
   const totalRounds = state.rounds.length;
-  const standings = getStandings(state);
+  const progressLabel = format(t.party.progress, { current: state.roundIndex + 1, total: totalRounds });
+
+  function safeSubmit(teamId: string, answer: string) {
+    try {
+      setState(submitPartyAnswer(state as PartyState, teamId, answer, Date.now()));
+    } catch {
+      // Ignore duplicate clicks: the engine rejects repeated submissions.
+    }
+  }
 
   if (state.phase === "question") {
     const team = currentTeam(state);
+    const remainingSeconds =
+      state.turnDeadline === null ? null : Math.max(0, Math.ceil((state.turnDeadline - now) / 1000));
+    const promptRound = isPromptKind(round.kind);
     return (
       <section className="page page--wide game-screen" aria-labelledby="party-round-title">
         <div className="game-topline">
-          <span className="game-progress">
-            {format(t.party.progress, { current: state.roundIndex + 1, total: totalRounds })}
-          </span>
-          <span className="badge">{textOf(roundKindLabel(round.kind), locale)}</span>
+          <span className="game-progress">{progressLabel}</span>
+          <span className="badge">{roundKindLabel(round.kind)[locale]}</span>
+          {remainingSeconds !== null && (
+            <span
+              className={`timer-chip${remainingSeconds <= 5 ? " timer-chip--urgent" : ""}`}
+              role="timer"
+              aria-label={format(t.party.timeLeft, { seconds: remainingSeconds })}
+              data-testid="party-timer"
+            >
+              ⏱ {remainingSeconds}
+            </span>
+          )}
         </div>
         <p className="turn-banner">{format(t.party.turnLabel, { team: team.name })}</p>
         <h1 id="party-round-title" className="page__title game-prompt">
-          {textOf(round.prompt, locale)}
+          {round.prompt[locale]}
         </h1>
-        <p className="page__description">{t.party.chooseAnswer}</p>
-        <div className="option-grid" role="group" aria-label={t.party.chooseAnswer}>
-          {round.options.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className="option-button"
-              onClick={() => {
-                setState(submitPartyAnswer(state, team.id, option.id));
-              }}
-            >
-              {textOf(option.text, locale)}
-            </button>
-          ))}
-        </div>
+
+        {round.kind === "emoji" && (
+          <p className="emoji-clue" aria-label={round.prompt[locale]}>
+            {round.emoji}
+          </p>
+        )}
+
+        {promptRound ? (
+          <div className="host-prompt-card">
+            <p className="hint">{t.party.hostPrompt}</p>
+            <p className="reveal-label">
+              {round.kind === "word" ? t.party.targetLabel : t.party.charadeTargetLabel}
+            </p>
+            <p className="target-word">{round.target?.[locale]}</p>
+            {round.forbidden && round.forbidden.length > 0 && (
+              <>
+                <p className="reveal-label">{t.party.forbiddenLabel}</p>
+                <ul className="forbidden-list">
+                  {round.forbidden.map((word, index) => (
+                    <li key={index}>{word[locale]}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p className="hint">{t.party.hostHint}</p>
+            <div className="host-actions" role="group" aria-label={t.party.hostHint}>
+              <button type="button" className="cta" onClick={() => safeSubmit(team.id, "success")}>
+                ✓ {t.party.success}
+              </button>
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => safeSubmit(team.id, "skip")}
+              >
+                ↷ {t.party.skip}
+              </button>
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => safeSubmit(team.id, "fail")}
+              >
+                ✕ {t.party.fail}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <p className="page__description">{t.party.chooseAnswer}</p>
+            <div className="option-grid" role="group" aria-label={t.party.chooseAnswer}>
+              {round.options.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className="option-button"
+                  onClick={() => safeSubmit(team.id, option.id)}
+                >
+                  {option.text[locale]}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <p className="hint">{t.party.passHint}</p>
       </section>
     );
   }
 
   if (state.phase === "reveal") {
+    const promptRound = isPromptKind(round.kind);
     const correctOption = round.options.find((option) => option.id === round.correctOptionId);
     return (
       <section className="page page--wide game-screen" aria-labelledby="party-reveal-title">
         <div className="game-topline">
-          <span className="game-progress">
-            {format(t.party.progress, { current: state.roundIndex + 1, total: totalRounds })}
-          </span>
+          <span className="game-progress">{progressLabel}</span>
+          <span className="badge">{roundKindLabel(round.kind)[locale]}</span>
         </div>
         <h1 id="party-reveal-title" className="page__title">
           {t.party.revealTitle}
         </h1>
         <div className="reveal-card">
-          <p className="reveal-label">{t.party.correctAnswerLabel}</p>
-          <p className="reveal-answer">
-            {correctOption ? textOf(correctOption.text, locale) : ""}
-          </p>
+          {promptRound ? (
+            <>
+              <p className="reveal-label">{t.party.targetLabel}</p>
+              <p className="reveal-answer">{round.target?.[locale]}</p>
+            </>
+          ) : (
+            <>
+              <p className="reveal-label">{t.party.correctAnswerLabel}</p>
+              <p className="reveal-answer">{correctOption?.text[locale] ?? ""}</p>
+            </>
+          )}
           {round.explanation && (
             <>
               <p className="reveal-label">{t.party.explanationLabel}</p>
-              <p>{textOf(round.explanation, locale)}</p>
+              <p>{round.explanation[locale]}</p>
             </>
           )}
           {round.attribution && (
@@ -242,13 +463,37 @@ export function PartyPage() {
           {state.teams.map((teamItem) => {
             const answerId = state.answers[teamItem.id];
             const answer = round.options.find((option) => option.id === answerId);
-            const correct = answerId === round.correctOptionId;
+            const isExpired = answerId === "__expired__";
+            const isPrompt = promptRound;
+            const correct = isPrompt
+              ? answerId === "success"
+              : answerId === round.correctOptionId;
+            let label: string;
+            if (isExpired) label = "—";
+            else if (isPrompt) {
+              label =
+                answerId === "success"
+                  ? t.party.success
+                  : answerId === "skip"
+                    ? t.party.skip
+                    : t.party.fail;
+            } else {
+              label = answer ? answer.text[locale] : "—";
+            }
+            const mark = isExpired
+              ? t.party.expiredMark
+              : answerId === "skip"
+                ? t.party.skippedMark
+                : correct
+                  ? t.party.correctMark
+                  : t.party.wrongMark;
             return (
               <li key={teamItem.id} className="answer-row">
                 <span className="answer-row__team">{teamItem.name}</span>
-                <span>{answer ? textOf(answer.text, locale) : "—"}</span>
+                <span>{label}</span>
                 <span className={`answer-mark ${correct ? "is-correct" : "is-wrong"}`}>
-                  {correct ? t.party.correctMark : t.party.wrongMark}
+                  {correct ? "✓ " : "✕ "}
+                  {mark}
                 </span>
               </li>
             );
@@ -259,9 +504,8 @@ export function PartyPage() {
           <button
             type="button"
             className="cta"
-            onClick={() => {
-              setState(advanceParty(state));
-            }}
+            onClick={() => setState(advanceParty(state))}
+            data-testid="party-show-scoreboard"
           >
             {t.party.showScoreboard}
           </button>
@@ -275,21 +519,18 @@ export function PartyPage() {
     return (
       <section className="page page--wide game-screen" aria-labelledby="party-scoreboard-title">
         <div className="game-topline">
-          <span className="game-progress">
-            {format(t.party.progress, { current: state.roundIndex + 1, total: totalRounds })}
-          </span>
+          <span className="game-progress">{progressLabel}</span>
         </div>
         <h1 id="party-scoreboard-title" className="page__title">
           {t.party.scoreboardTitle}
         </h1>
-        <StandingsTable standings={standings} />
+        <StandingsTable standings={standingRows} />
         <div className="page__actions">
           <button
             type="button"
             className="cta"
-            onClick={() => {
-              setState(advanceParty(state));
-            }}
+            onClick={() => setState(advanceParty(state, Date.now()))}
+            data-testid="party-next-round"
           >
             {isLast ? t.party.showFinalResults : t.party.nextRound}
           </button>
@@ -298,33 +539,49 @@ export function PartyPage() {
     );
   }
 
-  const winners = standings.filter((row) => row.rank === 1);
+  const winners = standingRows.filter((row) => row.rank === 1);
   return (
     <section className="page page--wide game-screen" aria-labelledby="party-final-title">
+      <div className="game-topline">
+        <span className="game-progress">{t.party.finalTitle}</span>
+      </div>
       <h1 id="party-final-title" className="page__title">
         {t.party.finalTitle}
       </h1>
-      <p className="winner-banner">
+      <p className="winner-banner" data-testid="party-winner">
         {winners.length > 1
           ? `${t.party.tieLabel} ${winners.map((winner) => winner.name).join(" · ")}`
           : `${t.party.winnerLabel}: ${winners[0]?.name ?? ""}`}
       </p>
-      <StandingsTable standings={standings} />
+      <StandingsTable standings={standingRows} />
       <div className="page__actions">
-        <button type="button" className="cta" onClick={() => setState(null)}>
+        <button type="button" className="cta" onClick={() => setShareOpen(true)}>
+          {t.common.share}
+        </button>
+        <button type="button" className="button-secondary" onClick={() => setState(null)}>
           {t.party.playAgain}
         </button>
         <Link className="button-secondary" to="/">
           {t.common.backHome}
         </Link>
       </div>
+      {shareCard && (
+        <ShareCardModal
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          card={shareCard}
+          shareUrl={`${appBaseUrl()}/party`}
+          anonymize={{ enabled: anonymize, onToggle: () => setAnonymize((value) => !value) }}
+        />
+      )}
+      <div ref={statusRef} />
     </section>
   );
 }
 
 function StandingsTable({ standings }: { standings: ReturnType<typeof getStandings> }) {
   return (
-    <ol className="standings">
+    <ol className="standings" data-testid="party-standings">
       {standings.map((row) => (
         <li key={row.teamId} className="standings__row">
           <span className="standings__rank">#{row.rank}</span>
@@ -335,3 +592,5 @@ function StandingsTable({ standings }: { standings: ReturnType<typeof getStandin
     </ol>
   );
 }
+
+export type { PromptOutcome };

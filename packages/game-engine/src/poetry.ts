@@ -10,6 +10,8 @@ export type StartPoetryInput = {
   roundCount?: number;
   seed?: number;
   scorePerCorrect?: number;
+  /** For friend challenges: the exact pair IDs to use, presented in a fresh order. */
+  pairIds?: readonly string[];
 };
 
 export function startPoetryGame(input: StartPoetryInput): PoetryState {
@@ -19,7 +21,12 @@ export function startPoetryGame(input: StartPoetryInput): PoetryState {
   if (!Number.isFinite(scorePerCorrect) || scorePerCorrect < 0) {
     throw new EngineError("Score per correct answer must be a non-negative number.");
   }
-  const rounds = buildPoetryRounds(input.pairs, roundCount, seed);
+  const rounds = buildPoetryRounds(
+    input.pairs,
+    roundCount,
+    seed,
+    input.pairIds ? { pairIds: input.pairIds } : {},
+  );
   return {
     phase: "question",
     rounds,

@@ -1,42 +1,95 @@
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useLocale } from "../locale";
 
-function PomegranateMark() {
+export function PomegranateMark({ size = 40 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="yaldaverse-seed" cx="35%" cy="30%" r="75%">
+          <stop offset="0%" stopColor="#e0475d" />
+          <stop offset="100%" stopColor="#8e1528" />
+        </radialGradient>
+      </defs>
       <path
-        d="M24 12c-8 0-15 6-15 15 0 9 6 15 15 15s15-6 15-15c0-9-7-15-15-15Z"
-        fill="#b3243c"
+        d="M32 16c-11 0-21 8-21 21 0 12 8 20 21 20s21-8 21-20c0-13-10-21-21-21Z"
+        fill="url(#yaldaverse-seed)"
       />
       <path
-        d="M24 12c-1.8-3.2-4.4-5.2-7-6 2.6 2.2 4 4.4 4.5 6.6M24 12c1.8-3.2 4.4-5.2 7-6-2.6 2.2-4 4.4-4.5 6.6"
-        fill="#c9a35c"
+        d="M32 16c-2.4-4.2-6-7-9.6-8.2 3.4 3 5.2 6 5.8 9M32 16c2.4-4.2 6-7 9.6-8.2-3.4 3-5.2 6-5.8 9M32 16c0-4.2 1-7.6 3-10.2 1 3.4 1 7.2 0 10.2"
+        fill="none"
+        stroke="#c9a35c"
+        strokeWidth="2.4"
+        strokeLinecap="round"
       />
-      <circle cx="19" cy="24" r="1.8" fill="#f8ecd9" />
-      <circle cx="29" cy="24" r="1.8" fill="#f8ecd9" />
-      <circle cx="24" cy="30" r="1.8" fill="#f8ecd9" />
-      <circle cx="19" cy="33" r="1.8" fill="#f8ecd9" />
-      <circle cx="29" cy="33" r="1.8" fill="#f8ecd9" />
+      <g fill="#fdf3e3" opacity="0.92">
+        <circle cx="25" cy="31" r="2.2" />
+        <circle cx="39" cy="31" r="2.2" />
+        <circle cx="32" cy="38" r="2.2" />
+        <circle cx="24" cy="43" r="2.2" />
+        <circle cx="40" cy="43" r="2.2" />
+        <circle cx="32" cy="24" r="2.2" />
+      </g>
     </svg>
   );
 }
 
 export function Layout() {
   const { t, toggleLocale } = useLocale();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  const links: { to: string; label: string }[] = [
+    { to: "/party", label: t.nav.party },
+    { to: "/poetry", label: t.nav.poetry },
+    { to: "/persona", label: t.nav.persona },
+    { to: "/fal", label: t.nav.fal },
+    { to: "/online", label: t.nav.online },
+    { to: "/culture", label: t.nav.culture },
+  ];
 
   return (
     <div className="site">
+      <a className="skip-link" href="#main-content">
+        {t.skipToContent}
+      </a>
       <header className="site-header">
         <div className="container site-header__inner">
-          <Link to="/" className="brand">
-            <PomegranateMark />
-            <span>{t.brand}</span>
+          <Link to="/" className="brand" aria-label={t.brand}>
+            <PomegranateMark size={38} />
+            <span className="brand__word">
+              <span className="brand__fa" lang="fa" dir="rtl">
+                یلداورس
+              </span>
+              <span className="brand__en">YALDAVERSE</span>
+            </span>
           </Link>
-          <nav className="site-nav" aria-label={t.brand}>
-            <NavLink to="/party">{t.nav.party}</NavLink>
-            <NavLink to="/poetry">{t.nav.poetry}</NavLink>
-            <NavLink to="/persona">{t.nav.persona}</NavLink>
-            <NavLink to="/fal">{t.nav.fal}</NavLink>
+
+          <button
+            type="button"
+            className="menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="site-nav"
+            aria-label={menuOpen ? t.common.closeMenu : t.common.openMenu}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span>
+          </button>
+
+          <nav
+            id="site-nav"
+            className={`site-nav${menuOpen ? " is-open" : ""}`}
+            aria-label={t.brand}
+          >
+            {links.map((link) => (
+              <NavLink key={link.to} to={link.to} onClick={() => setMenuOpen(false)}>
+                {link.label}
+              </NavLink>
+            ))}
             <button
               type="button"
               className="lang-toggle"
@@ -49,7 +102,7 @@ export function Layout() {
         </div>
       </header>
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <div className="container">
           <Outlet />
         </div>
@@ -57,8 +110,12 @@ export function Layout() {
 
       <footer className="site-footer">
         <div className="container site-footer__inner">
-          <p>{t.footer.builtFor}</p>
+          <div className="site-footer__brand">
+            <PomegranateMark size={28} />
+            <p>{t.footer.builtFor}</p>
+          </div>
           <nav aria-label={t.nav.about}>
+            <Link to="/culture">{t.nav.culture}</Link>
             <Link to="/about">{t.nav.about}</Link>
             <Link to="/privacy">{t.nav.privacy}</Link>
           </nav>

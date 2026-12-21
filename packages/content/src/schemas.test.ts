@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   choiceRecordUnionSchema,
+  emojiRecordSchema,
   falDatasetSchema,
   personaQuizSchema,
   poetryDatasetSchema,
+  wordPromptSchema,
 } from "./schemas";
+import { personaQuiz } from "./fixtures/persona";
 
 const validRiddle = {
   id: "riddle-1",
   kind: "riddle" as const,
+  difficulty: "easy" as const,
   prompt: { fa: "چیست آن؟", en: "What is it?" },
   options: [
     { id: "a", text: { fa: "انار", en: "Pomegranate" } },
@@ -40,6 +44,43 @@ const validPair = {
   contentVersion: "1.0.0",
 };
 
+const personaIds = [
+  "midnight-philosopher",
+  "pomegranate-professional",
+  "family-tech-support",
+  "yalda-storyteller",
+  "night-owl",
+  "watermelon-strategist",
+] as const;
+
+const validPersona = (id: (typeof personaIds)[number]) => ({
+  id,
+  title: { fa: "عنوان", en: "Title" },
+  description: { fa: "توضیح", en: "Description" },
+  role: { fa: "نقش", en: "Role" },
+  traits: [
+    { fa: "ویژگی یک", en: "Trait one" },
+    { fa: "ویژگی دو", en: "Trait two" },
+    { fa: "ویژگی سه", en: "Trait three" },
+  ],
+  emblem: "🌙",
+});
+
+const validQuestion = (index: number) => ({
+  id: `q${index}`,
+  prompt: { fa: `سؤال شماره ${index}`, en: `Question number ${index}` },
+  options: [
+    { id: "a", text: { fa: "الف", en: "A" }, weights: { "night-owl": 3 } },
+    { id: "b", text: { fa: "ب", en: "B" }, weights: { "midnight-philosopher": 2 } },
+  ],
+});
+
+const validQuiz = (questionCount = 8) => ({
+  contentVersion: "1.0.0",
+  personas: personaIds.map(validPersona),
+  questions: Array.from({ length: questionCount }, (_, index) => validQuestion(index + 1)),
+});
+
 describe("choice record schema", () => {
   it("accepts a valid riddle", () => {
     expect(choiceRecordUnionSchema.safeParse(validRiddle).success).toBe(true);
@@ -56,6 +97,17 @@ describe("choice record schema", () => {
     expect(choiceRecordUnionSchema.safeParse(bad).success).toBe(false);
   });
 
+  it("rejects duplicate option texts", () => {
+    const bad = {
+      ...validRiddle,
+      options: [
+        { id: "a", text: { fa: "انار", en: "Pomegranate" } },
+        { id: "b", text: { fa: "انار", en: "Pomegranate" } },
+      ],
+    };
+    expect(choiceRecordUnionSchema.safeParse(bad).success).toBe(false);
+  });
+
   it("rejects an answer key that matches no option", () => {
     expect(
       choiceRecordUnionSchema.safeParse({ ...validRiddle, answerOptionId: "z" }).success,
@@ -63,11 +115,57 @@ describe("choice record schema", () => {
   });
 
   it("rejects empty translations", () => {
-    const bad = {
-      ...validRiddle,
-      prompt: { fa: "  ", en: "What is it?" },
-    };
+    const bad = { ...validRiddle, prompt: { fa: "  ", en: "What is it?" } };
     expect(choiceRecordUnionSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("rejects an emoji riddle without an emoji sequence", () => {
+    expect(
+      emojiRecordSchema.safeParse({ ...validRiddle, kind: "emoji" }).success,
+    ).toBe(false);
+    expect(
+      emojiRecordSchema.safeParse({ ...validRiddle, kind: "emoji", emoji: "🍉" }).success,
+    ).toBe(true);
+  });
+
+  it("rejects unsupported difficulty values", () => {
+    expect(
+      choiceRecordUnionSchema.safeParse({ ...validRiddle, difficulty: "impossible" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("word prompt schema", () => {
+  const validWord = {
+    id: "word-1",
+    kind: "word" as const,
+    target: { fa: "انار", en: "Pomegranate" },
+    forbidden: [
+      { fa: "دانه", en: "Seed" },
+      { fa: "سرخ", en: "Red" },
+    ],
+    difficulty: "easy" as const,
+    contentVersion: "1.0.0",
+  };
+
+  it("accepts a valid word prompt", () => {
+    expect(wordPromptSchema.safeParse(validWord).success).toBe(true);
+  });
+
+  it("rejects forbidden words that contain the target", () => {
+    const bad = {
+      ...validWord,
+      forbidden: [
+        { fa: "انار", en: "Pomegranate" },
+        { fa: "سرخ", en: "Red" },
+      ],
+    };
+    expect(wordPromptSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("rejects too few forbidden words", () => {
+    const bad = { ...validWord, forbidden: [{ fa: "دانه", en: "Seed" }] };
+    expect(wordPromptSchema.safeParse(bad).success).toBe(false);
   });
 });
 
@@ -94,6 +192,26 @@ describe("poetry dataset schema", () => {
         contentVersion: "1.0.0",
         pairs: [validPair, validPair],
       }).success,
+    ).toBe(false);
+  });
+
+  it("rejects verified content that keeps a draft model id", () => {
+    const badPair = {
+      ...validPair,
+      generated: { ...validPair.generated, modelId: "draft-llm-2026-12" },
+    };
+    expect(
+      poetryDatasetSchema.safeParse({ contentVersion: "1.0.0", pairs: [badPair] }).success,
+    ).toBe(false);
+  });
+
+  it("rejects identical authentic and generated texts", () => {
+    const badPair = {
+      ...validPair,
+      generated: { ...validPair.generated, text: validPair.authentic.text },
+    };
+    expect(
+      poetryDatasetSchema.safeParse({ contentVersion: "1.0.0", pairs: [badPair] }).success,
     ).toBe(false);
   });
 });
@@ -125,37 +243,50 @@ describe("fal dataset schema", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("rejects duplicate poem texts", () => {
+    expect(
+      falDatasetSchema.safeParse({
+        contentVersion: "1.0.0",
+        poems: [validPoem, { ...validPoem, id: "fal-2" }],
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("persona quiz schema", () => {
-  const personaIds = [
-    "midnight-philosopher",
-    "pomegranate-professional",
-    "family-tech-support",
-    "yalda-storyteller",
-    "night-owl",
-    "watermelon-strategist",
-  ] as const;
+  it("accepts a valid quiz with eight questions", () => {
+    expect(personaQuizSchema.safeParse(validQuiz()).success).toBe(true);
+  });
 
-  it("rejects fewer than six questions", () => {
-    const quiz = {
-      contentVersion: "1.0.0",
-      personas: personaIds.map((id) => ({
-        id,
-        title: { fa: "عنوان", en: "Title" },
-        description: { fa: "توضیح", en: "Description" },
-      })),
-      questions: [
-        {
-          id: "q1",
-          prompt: { fa: "سؤال", en: "Question" },
-          options: [
-            { id: "a", text: { fa: "الف", en: "A" }, weights: { "night-owl": 1 } },
-            { id: "b", text: { fa: "ب", en: "B" }, weights: { "night-owl": 1 } },
-          ],
-        },
-      ],
-    };
+  it("rejects fewer than eight questions", () => {
+    expect(personaQuizSchema.safeParse(validQuiz(7)).success).toBe(false);
+  });
+
+  it("rejects more than ten questions", () => {
+    expect(personaQuizSchema.safeParse(validQuiz(11)).success).toBe(false);
+  });
+
+  it("rejects fewer than six personas", () => {
+    const quiz = validQuiz();
+    expect(
+      personaQuizSchema.safeParse({ ...quiz, personas: quiz.personas.slice(1) }).success,
+    ).toBe(false);
+  });
+
+  it("rejects invalid weights", () => {
+    const quiz = validQuiz();
+    quiz.questions[0]!.options[0]!.weights = { "night-owl": -1 };
     expect(personaQuizSchema.safeParse(quiz).success).toBe(false);
+  });
+
+  it("rejects an option with all-zero weights", () => {
+    const quiz = validQuiz();
+    quiz.questions[0]!.options[0]!.weights = { "night-owl": 0 };
+    expect(personaQuizSchema.safeParse(quiz).success).toBe(false);
+  });
+
+  it("validates the shipped persona quiz", () => {
+    expect(personaQuizSchema.safeParse(personaQuiz).success).toBe(true);
   });
 });

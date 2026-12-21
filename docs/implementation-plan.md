@@ -164,15 +164,31 @@ for human review; do not invent answers.
    the integration owner.
 5. **Scope pressure**: P1 must not block launch; defer and document if time is short.
 
-## 7. Progress and next step
+## 7. Progress status (M0–M8 complete in v0.1.0)
 
-- **M0 — Foundation: done (scaffold level).** Workspace, shared types, content schemas, i18n,
-routed RTL/LTR web shell, design tokens, home page, schema/i18n tests, and CI exist.
-- **M1 — Core games: done (draft content).** Pure engine (party state machine, poetry session,
-seeded option order, deterministic scoring, ties), validated fixtures (4 riddles, 4 trivia,
-5 poetry pairs), shared-device Party Room with team turns and hidden answers, standalone
-Hafez or AI five-round game, sessionStorage refresh persistence, fa/en UI copy. Checks pass:
-`lint`, `typecheck`, `test` (29 tests), `build`. Draft fixtures need human content review
-before launch (see `docs/content-review.md`). Not yet done: deploy, Playwright e2e (planned
-for M4), bundled Persian font (planned for M3), optional timers.
-- **Next step:** M2 (persona quiz, Fal-e Hafez), then M3 (share cards).
+- **M0 — Foundation:** done. Workspace, shared types, schemas, i18n, routed shell, tokens, fonts, PWA assets.
+- **M1 — Core games:** done with draft content. Pure engine, validators, session envelopes, timers,
+  party state machine, poetry sessions, seeded option order.
+- **M2 — Additional modes and party expansion:** done. 2–6 teams, 3/5/10 rounds, categories, timers,
+  rotation, Guess the Word, Charades, Emoji Riddles.
+- **M3 — Persona and Fal:** done. 8 questions, 6 personas, reachability proof, Fal flow with 15 poems.
+- **M4 — Hafez or AI improvements:** done. 5/10 rounds, balanced positions, recap, friend challenge links.
+- **M5 — Share cards and visual polish:** done. Portrait/square PNG, preview, download, share fallback,
+  anonymization, responsive CSS with logical properties.
+- **M6 — Content expansion:** done to size targets (30/40/20/41/40/20/15/8 questions/6 personas). Draft
+  provenance retained; human review still required.
+- **M7 — Offline, accessibility, robustness:** done for verified items. PWA/service worker, error boundary,
+  corrupt session recovery, reduced motion, keyboard access. Automated axe and Lighthouse were not run.
+- **M8 — Static quality gates:** pass. `lint`, `typecheck`, `validate:content`, `test` (109),
+  `test:coverage`, 24 Playwright E2E tests, `build`.
+- **M9 — Multiplayer:** done. `apps/server`, typed protocol, integration tests, two-browser E2E,
+  reconnect, host transfer, expiry, rate limits.
+- **M10 — Research foundation:** done as disabled-by-default module and synthetic dashboard.
+- **M11 — Docs, deployment artifacts, security review:** done. No public deployment was performed.
+- **M12–M13 — Regression run, diff review, commit:** done in the implementation commit.
+
+### Remaining before public launch
+
+See `docs/release-checklist.md`: human content review, verified poetry editions/provenance,
+maintainer license choice, real deployment and physical-device tests, Lighthouse/axe run,
+and dependency upgrade planning.

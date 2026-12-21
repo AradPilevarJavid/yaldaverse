@@ -1,60 +1,166 @@
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { poetryPairs } from "@yaldaverse/content";
 import {
   advancePoetry,
   answerPoetry,
   currentPoetryRound,
+  decodeChallenge,
+  encodePoetryChallenge,
   isCorrectSelection,
   startPoetryGame,
-  type PoetryState,
+  validatePoetryState,
+  type PoetryChallenge,
 } from "@yaldaverse/game-engine";
 import { format } from "@yaldaverse/i18n";
-import type { LocalizedText } from "@yaldaverse/shared";
-import { useSessionState } from "../hooks/useSessionState";
+import { POETRY_ROUND_CHOICES, type ShareCardProps } from "@yaldaverse/shared";
+import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
+import { appBaseUrl } from "../lib/clipboard";
+import { ShareCardModal } from "../components/ShareCardModal";
 
-const ROUND_COUNT = 5;
-
-function isPoetryState(value: unknown): value is PoetryState {
-  if (typeof value !== "object" || value === null) return false;
-  const candidate = value as Partial<PoetryState>;
-  return (
-    Array.isArray(candidate.rounds) &&
-    Array.isArray(candidate.selections) &&
-    typeof candidate.roundIndex === "number" &&
-    typeof candidate.score === "number" &&
-    typeof candidate.correctCount === "number" &&
-    typeof candidate.phase === "string"
-  );
-}
-
-function textOf(value: LocalizedText, locale: "fa" | "en"): string {
-  return value[locale];
-}
+type ChallengeNotice =
+  | { kind: "pending"; challenge: PoetryChallenge }
+  | { kind: "error"; message: string }
+  | null;
 
 export function PoetryPage() {
   const { t, locale } = useLocale();
-  const [state, setState] = useSessionState<PoetryState>(
-    "yaldaverse.poetry.state",
-    isPoetryState,
+  const { value: state, setValue: setState, recovered, dismissRecovered } = useActivityState(
+    "poetry",
+    validatePoetryState,
+  );
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [notice, setNotice] = useState<ChallengeNotice>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const challengeParam = searchParams.get("c");
+
+  useEffect(() => {
+    if (recovered) dismissRecovered();
+  }, [recovered, dismissRecovered]);
+
+  useEffect(() => {
+    if (!challengeParam) return;
+    const result = decodeChallenge(challengeParam);
+    if (!result.ok) {
+      const message =
+        result.reason === "unsupported-version"
+          ? t.poetry.challengeVersion
+          : result.reason === "unsupported-activity"
+            ? t.poetry.challengeActivity
+            : result.reason === "too-large"
+              ? t.poetry.challengeTooLarge
+              : t.poetry.challengeInvalid;
+      setNotice({ kind: "error", message });
+    } else if (result.challenge.a === "poetry") {
+      setNotice({ kind: "pending", challenge: result.challenge });
+    } else {
+      setNotice({ kind: "error", message: t.poetry.challengeActivity });
+    }
+    // Consume the parameter so a refresh does not repeat the prompt.
+    setSearchParams({}, { replace: true });
+  }, [challengeParam, setSearchParams, t.poetry]);
+
+  const start = useCallback(
+    (roundCount: number, challenge?: PoetryChallenge) => {
+      setStartError(null);
+      try {
+        const seed = Math.floor(Math.random() * 1_000_000_000);
+        const next = startPoetryGame({
+          pairs: poetryPairs,
+          roundCount: challenge ? challenge.r : roundCount,
+          seed,
+          ...(challenge ? { pairIds: challenge.p } : {}),
+        });
+        setState(next);
+        setNotice(null);
+      } catch {
+        setStartError(t.poetry.challengeUnknownPairs);
+        setNotice(null);
+      }
+    },
+    [setState, t.poetry.challengeUnknownPairs],
   );
 
-  function start() {
-    const seed = Math.floor(Math.random() * 1_000_000_000);
-    setState(startPoetryGame({ pairs: poetryPairs, roundCount: ROUND_COUNT, seed }));
-  }
+  const challengeUrl = useMemo(() => {
+    if (!state) return undefined;
+    try {
+      const pairIds = state.rounds.map((round) => round.id.replace(/^poetry:/, ""));
+      const encoded = encodePoetryChallenge({ pairIds, roundCount: state.rounds.length });
+      return `${appBaseUrl()}/poetry?c=${encoded}`;
+    } catch {
+      return undefined;
+    }
+  }, [state]);
+
+  const shareCard: ShareCardProps | null = useMemo(() => {
+    if (!state || state.phase !== "finished") return null;
+    const total = state.rounds.length;
+    return {
+      activity: "poetry",
+      title: t.poetry.shareTitle,
+      result: format(t.poetry.finalScore, { correct: state.correctCount, total }),
+      subtitle: format(t.poetry.finalPoints, { score: state.score }),
+      emblem: "📜",
+      locale,
+      appUrl: appBaseUrl(),
+    };
+  }, [locale, state, t]);
+
+  const noticeBanner = notice && (
+    <div
+      className={`notice-banner${notice.kind === "error" ? " notice-banner--error" : ""}`}
+      role="status"
+    >
+      <p>{notice.kind === "error" ? notice.message : t.poetry.challengeReceived}</p>
+      <div className="page__actions">
+        {notice.kind === "pending" && (
+          <>
+            {state !== null && (
+              <p className="notice-banner__warn">
+                {t.poetry.challengeReplaceTitle} {t.poetry.challengeReplaceBody}
+              </p>
+            )}
+            <button
+              type="button"
+              className="cta"
+              onClick={() => start(notice.challenge.r, notice.challenge)}
+            >
+              {state !== null ? t.poetry.challengeReplaceConfirm : t.poetry.challengeStart}
+            </button>
+          </>
+        )}
+        <button type="button" className="button-secondary" onClick={() => setNotice(null)}>
+          {t.poetry.dismissChallenge}
+        </button>
+      </div>
+    </div>
+  );
 
   if (state === null) {
     return (
-      <section className="page" aria-labelledby="poetry-intro-title">
-        <span className="page__status">{t.nav.poetry}</span>
+      <section className="page page--wide" aria-labelledby="poetry-intro-title">
+        <span className="page__eyebrow">{t.nav.poetry}</span>
         <h1 id="poetry-intro-title" className="page__title">
           {t.poetry.introTitle}
         </h1>
         <p className="page__description">{t.poetry.introDescription}</p>
+        <div className="info-card info-card--draft">
+          <p>{t.poetry.draftNotice}</p>
+        </div>
+        {noticeBanner}
+        {startError && (
+          <p className="form-error" role="alert">
+            {startError}
+          </p>
+        )}
         <div className="page__actions">
-          <button type="button" className="cta" onClick={start}>
+          <button type="button" className="cta" onClick={() => start(POETRY_ROUND_CHOICES[0])}>
             {t.poetry.start}
+          </button>
+          <button type="button" className="button-secondary" onClick={() => start(POETRY_ROUND_CHOICES[1])}>
+            {t.poetry.startTen}
           </button>
           <Link className="button-secondary" to="/">
             {t.common.backHome}
@@ -66,71 +172,75 @@ export function PoetryPage() {
 
   const round = currentPoetryRound(state);
   const totalRounds = state.rounds.length;
+  const progressLabel = format(t.poetry.roundLabel, {
+    current: state.roundIndex + 1,
+    total: totalRounds,
+  });
 
   if (state.phase === "question") {
     return (
       <section className="page page--wide game-screen" aria-labelledby="poetry-round-title">
         <div className="game-topline">
-          <span className="game-progress">
-            {format(t.poetry.roundLabel, { current: state.roundIndex + 1, total: totalRounds })}
-          </span>
-          <span className="score-chip">
-            {format(t.poetry.scoreLabel, { score: state.score })}
-          </span>
+          <span className="game-progress">{progressLabel}</span>
+          <span className="score-chip">{format(t.poetry.scoreLabel, { score: state.score })}</span>
         </div>
         <h1 id="poetry-round-title" className="page__title game-prompt">
-          {textOf(round.prompt, locale)}
+          {round.prompt[locale]}
         </h1>
         <div className="poem-grid" role="group" aria-label={t.poetry.chooseHint}>
-          {round.options.map((option) => (
+          {round.options.map((option, index) => (
             <button
               key={option.id}
               type="button"
               className="poem-card"
               dir="rtl"
               lang="fa"
+              data-testid={`poem-option-${index}`}
               onClick={() => {
-                setState(answerPoetry(state, option.id));
+                try {
+                  setState(answerPoetry(state, option.id));
+                } catch {
+                  // Ignore a repeated click on an already answered round.
+                }
               }}
             >
               {option.text.fa}
             </button>
           ))}
         </div>
+        <p className="hint">{t.poetry.provenanceNote}</p>
       </section>
     );
   }
 
   if (state.phase === "reveal") {
     const correct = isCorrectSelection(state, state.roundIndex);
-    const authenticText = round.options.find((option) => option.id === round.correctOptionId)?.text.fa;
-    const generatedTexts = round.options
-      .filter((option) => option.id !== round.correctOptionId)
-      .map((option) => option.text.fa);
-
+    const authenticOption = round.options.find((option) => option.id === round.correctOptionId);
+    const generatedOption = round.options.find((option) => option.id !== round.correctOptionId);
+    const pair = poetryPairs.find((item) => `poetry:${item.id}` === round.id);
     return (
       <section className="page page--wide game-screen" aria-labelledby="poetry-reveal-title">
         <div className="game-topline">
-          <span className="game-progress">
-            {format(t.poetry.roundLabel, { current: state.roundIndex + 1, total: totalRounds })}
-          </span>
-          <span className="score-chip">
-            {format(t.poetry.scoreLabel, { score: state.score })}
-          </span>
+          <span className="game-progress">{progressLabel}</span>
+          <span className="score-chip">{format(t.poetry.scoreLabel, { score: state.score })}</span>
         </div>
-        <h1 id="poetry-reveal-title" className="page__title">
-          {correct ? t.poetry.revealCorrect : t.poetry.revealWrong}
+        <h1
+          id="poetry-reveal-title"
+          className="page__title"
+          data-testid="poetry-reveal-title"
+        >
+          {correct ? `✓ ${t.poetry.revealCorrect}` : `✕ ${t.poetry.revealWrong}`}
         </h1>
 
         <div className="reveal-card">
           <p className="reveal-label">{t.poetry.correctIsLabel}</p>
-          <p className="poem-text" dir="rtl" lang="fa">
-            {authenticText}
+          <p className="poem-text" dir="rtl" lang="fa" data-testid="poetry-authentic">
+            {authenticOption?.text.fa}
           </p>
           {round.attribution && (
             <>
               <p className="reveal-label">{t.poetry.attributionLabel}</p>
-              <p className="source-text">
+              <p className="source-text" data-testid="poetry-source">
                 {round.attribution.title} — {round.attribution.reference}
               </p>
             </>
@@ -138,17 +248,23 @@ export function PoetryPage() {
           {round.explanation && (
             <>
               <p className="reveal-label">{t.poetry.explanationLabel}</p>
-              <p>{textOf(round.explanation, locale)}</p>
+              <p>{round.explanation[locale]}</p>
             </>
           )}
-          {generatedTexts.map((text) => (
-            <div key={text} className="generated-note">
+          {generatedOption && (
+            <div className="generated-note">
               <p className="reveal-label">{t.poetry.generatedLabel}</p>
               <p className="poem-text poem-text--muted" dir="rtl" lang="fa">
-                {text}
+                {generatedOption.text.fa}
               </p>
+              {pair && (
+                <p className="source-text">
+                  {t.poetry.modelLabel}: {pair.generated.modelId} · {t.poetry.dateLabel}:{" "}
+                  {pair.generated.generatedAt.slice(0, 16).replace("T", " ")}
+                </p>
+              )}
             </div>
-          ))}
+          )}
           {!correct && <p className="hint">{t.poetry.answerWrong}</p>}
         </div>
 
@@ -156,9 +272,8 @@ export function PoetryPage() {
           <button
             type="button"
             className="cta"
-            onClick={() => {
-              setState(advancePoetry(state));
-            }}
+            data-testid="poetry-next"
+            onClick={() => setState(advancePoetry(state))}
           >
             {state.roundIndex + 1 >= totalRounds ? t.poetry.finish : t.poetry.nextRound}
           </button>
@@ -169,15 +284,15 @@ export function PoetryPage() {
 
   return (
     <section className="page page--wide game-screen" aria-labelledby="poetry-final-title">
-      <h1 id="poetry-final-title" className="page__title">
+      <div className="game-topline">
+        <span className="game-progress">{t.brand}</span>
+      </div>
+      <h1 id="poetry-final-title" className="page__title" data-testid="poetry-final-title">
         {t.poetry.finalTitle}
       </h1>
       <div className="final-score">
-        <p className="final-score__main">
-          {format(t.poetry.finalScore, {
-            correct: state.correctCount,
-            total: totalRounds,
-          })}
+        <p className="final-score__main" data-testid="poetry-final-score">
+          {format(t.poetry.finalScore, { correct: state.correctCount, total: totalRounds })}
         </p>
         <p className="final-score__points">
           {format(t.poetry.finalPoints, { score: state.score })}
@@ -199,20 +314,41 @@ export function PoetryPage() {
                 {correctOption?.text.fa.split("\n")[0]}
               </span>
               <span className={`answer-mark ${right ? "is-correct" : "is-wrong"}`}>
-                {right ? t.party.correctMark : t.party.wrongMark}
+                {right ? `✓ ${t.party.correctMark}` : `✕ ${t.party.wrongMark}`}
               </span>
             </li>
           );
         })}
       </ol>
+      <div className="info-card info-card--draft">
+        <p>{t.poetry.draftNotice}</p>
+      </div>
       <div className="page__actions">
-        <button type="button" className="cta" onClick={start}>
+        <button
+          type="button"
+          className="cta"
+          data-testid="poetry-share"
+          onClick={() => setShareOpen(true)}
+        >
+          {t.common.share}
+        </button>
+        <button type="button" className="button-secondary" onClick={() => start(totalRounds)}>
           {t.poetry.playAgain}
         </button>
         <Link className="button-secondary" to="/">
           {t.common.backHome}
         </Link>
       </div>
+      {shareCard && (
+        <ShareCardModal
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          card={shareCard}
+          shareUrl={`${appBaseUrl()}/poetry`}
+          challengeUrl={challengeUrl}
+          challengeLabel={t.poetry.shareChallenge}
+        />
+      )}
     </section>
   );
 }

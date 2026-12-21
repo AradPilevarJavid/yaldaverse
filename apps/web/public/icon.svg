@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Yaldaverse pomegranate mark">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#5b1428"/>
+      <stop offset="100%" stop-color="#140a10"/>
+    </radialGradient>
+    <radialGradient id="fruit" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#e0475d"/>
+      <stop offset="100%" stop-color="#8e1528"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#c9a35c" stroke-opacity="0.55" stroke-width="8"/>
+  <path d="M256 136c-86 0-158 60-158 158 0 90 62 150 158 150s158-60 158-150c0-98-72-158-158-158Z" fill="url(#fruit)" stroke="#c9a35c" stroke-width="10"/>
+  <path d="M256 136c-18-32-46-52-74-62 26 22 40 44 46 68M256 136c18-32 46-52 74-62-26 22-40 44-46 68M256 136c0-32 8-56 22-76 8 26 6 54-2 76" fill="none" stroke="#c9a35c" stroke-width="12" stroke-linecap="round"/>
+  <g fill="#fdf3e3" opacity="0.94">
+    <circle cx="198" cy="238" r="17"/>
+    <circle cx="314" cy="238" r="17"/>
+    <circle cx="256" cy="290" r="17"/>
+    <circle cx="190" cy="334" r="17"/>
+    <circle cx="322" cy="334" r="17"/>
+    <circle cx="256" cy="192" r="17"/>
+    <circle cx="256" cy="384" r="15"/>
+  </g>
+</svg>

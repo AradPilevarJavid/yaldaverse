@@ -10,13 +10,15 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fontsource/vazirmatn": "^5.3.1",
     "@yaldaverse/content": "0.1.0",
     "@yaldaverse/game-engine": "0.1.0",
     "@yaldaverse/i18n": "0.1.0",
     "@yaldaverse/shared": "0.1.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0"
+    "react-router-dom": "^6.28.0",
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

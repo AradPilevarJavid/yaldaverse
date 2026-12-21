@@ -6,6 +6,7 @@ export const localizedTextSchema = z.object({
 });
 
 export const contentVersionSchema = z.string().trim().min(1);
+export const difficultySchema = z.enum(["easy", "medium", "hard"]);
 
 const optionSchema = z.object({
   id: z.string().trim().min(1),
@@ -16,7 +17,7 @@ function uniqueOptionIds(options: { id: string }[]): boolean {
   return new Set(options.map((option) => option.id)).size === options.length;
 }
 
-function choiceRecordSchema<Kind extends "riddle" | "trivia">(kind: Kind) {
+function choiceRecordSchema<Kind extends "riddle" | "trivia" | "emoji">(kind: Kind) {
   return z
     .object({
       id: z.string().trim().min(1),
@@ -24,7 +25,9 @@ function choiceRecordSchema<Kind extends "riddle" | "trivia">(kind: Kind) {
       prompt: localizedTextSchema,
       options: z.array(optionSchema).min(2),
       answerOptionId: z.string().trim().min(1),
-      explanation: localizedTextSchema.optional(),
+      explanation: localizedTextSchema,
+      difficulty: difficultySchema,
+      emoji: z.string().trim().min(1).optional(),
       contentVersion: contentVersionSchema,
     })
     .superRefine((record, ctx) => {
@@ -42,36 +45,104 @@ function choiceRecordSchema<Kind extends "riddle" | "trivia">(kind: Kind) {
           message: "answerOptionId must match one of the options.",
         });
       }
+      const faTexts = record.options.map((option) => normalizeText(option.text.fa));
+      if (new Set(faTexts).size !== faTexts.length) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["options"],
+          message: "Option texts must be distinct.",
+        });
+      }
+      if (kind === "emoji" && !record.emoji) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["emoji"],
+          message: "Emoji riddles need an emoji sequence.",
+        });
+      }
     });
 }
 
 export const riddleRecordSchema = choiceRecordSchema("riddle");
 export const triviaRecordSchema = choiceRecordSchema("trivia");
+export const emojiRecordSchema = choiceRecordSchema("emoji");
 export const choiceRecordUnionSchema = z.union([
   choiceRecordSchema("riddle"),
   choiceRecordSchema("trivia"),
 ]);
 
-export const poetryPairSchema = z.object({
+export const wordPromptSchema = z
+  .object({
+    id: z.string().trim().min(1),
+    kind: z.literal("word"),
+    target: localizedTextSchema,
+    forbidden: z.array(localizedTextSchema).min(2).max(8),
+    difficulty: difficultySchema,
+    contentVersion: contentVersionSchema,
+  })
+  .superRefine((prompt, ctx) => {
+    const targetFa = normalizeText(prompt.target.fa);
+    for (const forbidden of prompt.forbidden) {
+      if (normalizeText(forbidden.fa).includes(targetFa) || targetFa.includes(normalizeText(forbidden.fa))) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["forbidden"],
+          message: "Forbidden words must not contain the target word.",
+        });
+      }
+    }
+  });
+
+export const charadePromptSchema = z.object({
   id: z.string().trim().min(1),
-  theme: z.string().trim().min(1),
-  authentic: z.object({
-    text: z.string().trim().min(1),
-    poet: z.literal("Hafez"),
-    sourceTitle: z.string().trim().min(1),
-    sourceReference: z.string().trim().min(1),
-    reuseNotes: z.string().trim().min(1),
-  }),
-  generated: z.object({
-    text: z.string().trim().min(1),
-    modelId: z.string().trim().min(1),
-    generatedAt: z.string().datetime(),
-    promptVersion: z.string().trim().min(1),
-  }),
-  explanationFa: z.string().trim().min(1).optional(),
-  explanationEn: z.string().trim().min(1).optional(),
+  kind: z.literal("charades"),
+  prompt: localizedTextSchema,
+  difficulty: difficultySchema,
   contentVersion: contentVersionSchema,
 });
+
+export const promptRecordUnionSchema = z.union([wordPromptSchema, charadePromptSchema]);
+
+export const poetryPairSchema = z
+  .object({
+    id: z.string().trim().min(1),
+    theme: z.string().trim().min(1),
+    authentic: z.object({
+      text: z.string().trim().min(1),
+      poet: z.literal("Hafez"),
+      sourceTitle: z.string().trim().min(1),
+      sourceReference: z.string().trim().min(1),
+      reuseNotes: z.string().trim().min(1),
+    }),
+    generated: z.object({
+      text: z.string().trim().min(1),
+      modelId: z.string().trim().min(1),
+      generatedAt: z.string().datetime(),
+      promptVersion: z.string().trim().min(1),
+    }),
+    explanationFa: z.string().trim().min(1),
+    explanationEn: z.string().trim().min(1),
+    contentVersion: contentVersionSchema,
+  })
+  .superRefine((pair, ctx) => {
+    if (normalizeText(pair.authentic.text) === normalizeText(pair.generated.text)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["generated", "text"],
+        message: "Generated excerpt must differ from the authentic excerpt.",
+      });
+    }
+    // Draft fixtures must keep clear draft provenance. Verified content must not
+    // keep placeholder draft identifiers.
+    const isDraft = pair.contentVersion.includes("draft");
+    if (!isDraft && pair.generated.modelId.toLowerCase().includes("draft")) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["generated", "modelId"],
+        message: "Verified content must record a real model identifier.",
+      });
+    }
+  });
 
 export const poetryDatasetSchema = z
   .object({
@@ -85,6 +156,22 @@ export const poetryDatasetSchema = z
         code: z.ZodIssueCode.custom,
         path: ["pairs"],
         message: "Pair IDs must be unique.",
+      });
+    }
+    const authenticTexts = dataset.pairs.map((pair) => normalizeText(pair.authentic.text));
+    if (new Set(authenticTexts).size !== authenticTexts.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["pairs"],
+        message: "Authentic excerpts must be unique.",
+      });
+    }
+    const generatedTexts = dataset.pairs.map((pair) => normalizeText(pair.generated.text));
+    if (new Set(generatedTexts).size !== generatedTexts.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["pairs"],
+        message: "Generated excerpts must be unique.",
       });
     }
   });
@@ -115,6 +202,14 @@ export const falDatasetSchema = z
         message: "Poem IDs must be unique.",
       });
     }
+    const texts = dataset.poems.map((poem) => normalizeText(poem.text));
+    if (new Set(texts).size !== texts.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["poems"],
+        message: "Fal poems must be unique.",
+      });
+    }
   });
 
 export const personaIdSchema = z.enum([
@@ -130,27 +225,51 @@ export const personaSchema = z.object({
   id: personaIdSchema,
   title: localizedTextSchema,
   description: localizedTextSchema,
+  role: localizedTextSchema,
+  traits: z.array(localizedTextSchema).min(3).max(5),
+  emblem: z.string().trim().min(1).max(8),
 });
 
-export const personaQuestionSchema = z.object({
-  id: z.string().trim().min(1),
-  prompt: localizedTextSchema,
-  options: z
-    .array(
-      z.object({
-        id: z.string().trim().min(1),
-        text: localizedTextSchema,
-        weights: z.record(personaIdSchema, z.number().int().min(0)),
-      }),
-    )
-    .min(2),
-});
+export const personaQuestionSchema = z
+  .object({
+    id: z.string().trim().min(1),
+    prompt: localizedTextSchema,
+    options: z
+      .array(
+        z.object({
+          id: z.string().trim().min(1),
+          text: localizedTextSchema,
+          weights: z.record(personaIdSchema, z.number().int().min(0).max(10)),
+        }),
+      )
+      .min(2)
+      .max(5),
+  })
+  .superRefine((question, ctx) => {
+    if (!uniqueOptionIds(question.options)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["options"],
+        message: "Option IDs must be unique.",
+      });
+    }
+    for (const option of question.options) {
+      const entries = Object.values(option.weights);
+      if (entries.length === 0 || entries.every((weight) => weight === 0)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["options"],
+          message: "Every option needs at least one positive weight.",
+        });
+      }
+    }
+  });
 
 export const personaQuizSchema = z
   .object({
     contentVersion: contentVersionSchema,
-    personas: z.array(personaSchema),
-    questions: z.array(personaQuestionSchema).min(6).max(10),
+    personas: z.array(personaSchema).length(6),
+    questions: z.array(personaQuestionSchema).min(8).max(10),
   })
   .superRefine((quiz, ctx) => {
     const personaIds = quiz.personas.map((persona) => persona.id);
@@ -169,4 +288,27 @@ export const personaQuizSchema = z
         message: "Question IDs must be unique.",
       });
     }
+    const prompts = quiz.questions.map((question) => normalizeText(question.prompt.fa));
+    if (new Set(prompts).size !== prompts.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["questions"],
+        message: "Question prompts must be unique.",
+      });
+    }
   });
+
+/** Normalize Persian/Arabic characters and spacing for duplicate detection. */
+export function normalizeText(input: string): string {
+  return input
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ۀ/g, "ه")
+    .replace(/[\u200c\u200f\u200e]/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
