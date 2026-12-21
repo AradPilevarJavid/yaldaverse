@@ -29,6 +29,8 @@ export async function playPartyRound(page: Page): Promise<void> {
     if (await page.locator('[data-testid="party-show-scoreboard"]').isVisible().catch(() => false)) {
       break;
     }
+    const ready = page.getByTestId("party-ready");
+    if (await ready.isVisible()) await ready.click();
     const option = page.locator(".option-grid .option-button").first();
     const success = page.locator(".host-actions .cta");
     if (await option.isVisible().catch(() => false)) {

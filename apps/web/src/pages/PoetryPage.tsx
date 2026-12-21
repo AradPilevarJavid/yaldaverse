@@ -14,6 +14,7 @@ import {
 } from "@yaldaverse/game-engine";
 import { format } from "@yaldaverse/i18n";
 import { POETRY_ROUND_CHOICES, type ShareCardProps } from "@yaldaverse/shared";
+import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
 import { appBaseUrl } from "../lib/clipboard";
@@ -36,9 +37,7 @@ export function PoetryPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const challengeParam = searchParams.get("c");
 
-  useEffect(() => {
-    if (recovered) dismissRecovered();
-  }, [recovered, dismissRecovered]);
+  usePhaseFocus(state ? `${state.phase}:${state.roundIndex}` : "intro");
 
   useEffect(() => {
     if (!challengeParam) return;
@@ -146,9 +145,11 @@ export function PoetryPage() {
           {t.poetry.introTitle}
         </h1>
         <p className="page__description">{t.poetry.introDescription}</p>
+        {locale === "en" && <p className="hint">{t.poetry.persianReading}</p>}
         <div className="info-card info-card--draft">
           <p>{t.poetry.draftNotice}</p>
         </div>
+        {recovered && <p className="notice-banner" role="status">{t.common.storageRecovered} <button type="button" className="button-ghost" onClick={dismissRecovered}>{t.common.close}</button></p>}
         {noticeBanner}
         {startError && (
           <p className="form-error" role="alert">
@@ -209,6 +210,8 @@ export function PoetryPage() {
           ))}
         </div>
         <p className="hint">{t.poetry.provenanceNote}</p>
+        {noticeBanner}
+        <button type="button" className="button-ghost" onClick={() => { if (window.confirm(t.common.restartConfirm)) setState(null); }}>{t.common.restartGame}</button>
       </section>
     );
   }
@@ -278,6 +281,8 @@ export function PoetryPage() {
             {state.roundIndex + 1 >= totalRounds ? t.poetry.finish : t.poetry.nextRound}
           </button>
         </div>
+        {noticeBanner}
+        <button type="button" className="button-ghost" onClick={() => { if (window.confirm(t.common.restartConfirm)) setState(null); }}>{t.common.restartGame}</button>
       </section>
     );
   }
@@ -290,6 +295,7 @@ export function PoetryPage() {
       <h1 id="poetry-final-title" className="page__title" data-testid="poetry-final-title">
         {t.poetry.finalTitle}
       </h1>
+      {noticeBanner}
       <div className="final-score">
         <p className="final-score__main" data-testid="poetry-final-score">
           {format(t.poetry.finalScore, { correct: state.correctCount, total: totalRounds })}

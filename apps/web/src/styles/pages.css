@@ -89,18 +89,6 @@
   display: block;
 }
 
-.hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  justify-content: center;
-}
-
-.cta--large {
-  padding-inline: var(--space-7);
-  font-size: 1.1rem;
-}
-
 .hero__note {
   color: var(--color-text-muted);
   font-size: 0.9rem;
@@ -476,36 +464,6 @@ input::placeholder {
   max-width: 48rem;
 }
 
-.fal-book {
-  width: min(100%, 24rem);
-  margin-inline: auto;
-}
-
-.fal-book svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.fal-book--opening svg {
-  animation: bookGlow 1.2s ease-in-out infinite alternate;
-}
-
-@keyframes bookGlow {
-  from {
-    filter: drop-shadow(0 0 0 rgb(201 163 92 / 0%));
-  }
-  to {
-    filter: drop-shadow(0 0 18px rgb(201 163 92 / 55%));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fal-book--opening svg {
-    animation: none;
-  }
-}
-
 .fal-poem-card {
   padding: var(--space-6) var(--space-5);
   border-radius: var(--radius-lg);
@@ -643,20 +601,9 @@ input::placeholder {
 }
 
 /* Share modal */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  background: rgb(8 4 6 / 78%);
-  overflow-y: auto;
-}
-
 .modal {
-  width: min(100%, 34rem);
-  max-height: calc(100vh - 2 * var(--space-4));
+  width: min(calc(100% - 2 * var(--space-4)), 34rem);
+  max-height: calc(100dvh - 2 * var(--space-4));
   overflow-y: auto;
   display: grid;
   gap: var(--space-4);
@@ -780,5 +727,297 @@ input::placeholder {
   .standings__row {
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
+  }
+}
+
+/* Activity discovery and task-focused controls */
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.brand__en {
+  font-size: 0.75rem;
+  letter-spacing: 0.13em;
+}
+[dir="rtl"] .page__eyebrow {
+  letter-spacing: normal;
+}
+
+.home {
+  gap: var(--space-5);
+}
+.home .hero {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: center;
+  text-align: start;
+  padding-block: var(--space-4);
+  gap: var(--space-4);
+}
+.hero__copy {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  gap: var(--space-3);
+}
+.home .hero__scene {
+  grid-column: 2;
+  grid-row: 1;
+  max-width: 24rem;
+}
+.hero__subtitle, .page__description {
+  text-wrap: pretty;
+}
+.home .section-heading {
+  text-align: start;
+}
+.home .home__section {
+  gap: var(--space-3);
+}
+.home .activity-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.home .activity-card {
+  padding: var(--space-4);
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+.activity-card__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.activity-card__heading h3 {
+  flex: 1;
+  min-width: 0;
+}
+.activity-card__heading .activity-card__emblem {
+  width: auto;
+  height: auto;
+  background: none;
+  border: 0;
+  flex: none;
+}
+.activity-card__heading .activity-card__link {
+  margin-inline-start: auto;
+  flex: none;
+}
+.activity-card p {
+  text-wrap: pretty;
+}
+.continue-panel {
+  padding: var(--space-3);
+}
+@media (min-width: 900px) {
+  .continue-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .continue-panel .section-heading {
+    font-size: 1.2rem;
+  }
+  .home .activity-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .home .activity-card__heading {
+    flex-wrap: wrap;
+  }
+  .home .activity-card__heading h3 {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+.continue-panel__links {
+  justify-content: start;
+}
+
+@media (max-width: 760px) {
+  .site-header__inner {
+    gap: var(--space-2);
+  }
+  .header-controls .lang-toggle {
+    padding-inline: var(--space-2);
+  }
+  .home .hero {
+    grid-template-columns: 1fr;
+    padding-block: var(--space-2);
+  }
+  .home .hero__scene {
+    display: none;
+  }
+  .hero__title {
+    font-size: clamp(1.6rem, 7vw, 2.4rem);
+  }
+  .hero__copy {
+    gap: var(--space-2);
+  }
+  .activity-card__heading {
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+  .activity-card__heading h3 {
+    flex-basis: 100%;
+    order: 1;
+    font-size: 1rem;
+  }
+  .home .activity-card {
+    padding: var(--space-3);
+  }
+  .activity-card p {
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+}
+
+.disclosure {
+  border-block: 1px solid rgb(201 163 92 / 22%);
+  padding-block: var(--space-2);
+}
+.disclosure summary {
+  cursor: pointer;
+  min-height: var(--tap-target);
+  padding-block: var(--space-2);
+  color: var(--color-gold-soft);
+  font-weight: 700;
+}
+.disclosure[open] > .field {
+  margin-block: var(--space-4);
+}
+.disclosure[open] > .instruction-list {
+  margin-block: var(--space-2);
+}
+.settings-summary {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+  margin-inline-start: var(--space-4);
+}
+.handoff {
+  text-align: center;
+  justify-items: center;
+}
+
+/* Native modal keeps background controls inert. */
+.modal {
+  color: var(--color-text);
+  margin: auto;
+}
+.modal:not([open]) {
+  display: none;
+}
+.modal::backdrop {
+  background: rgb(8 4 6 / 78%);
+}
+.modal button, .modal label {
+  touch-action: manipulation;
+}
+
+/* The closed Divan opens into the poem reading. */
+.fal-ritual {
+  display: grid;
+  place-items: center;
+  padding-block: var(--space-3);
+  perspective: 900px;
+}
+.fal-book-button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  background: none;
+  border: 0;
+  padding: var(--space-2);
+  color: inherit;
+}
+.ritual-book {
+  display: block;
+  position: relative;
+  width: clamp(10.5rem, 45vw, 15rem);
+  aspect-ratio: 3 / 4;
+  transform: rotate(-3deg);
+}
+.ritual-book__pages {
+  position: absolute;
+  inset: 0.35rem 0 0.1rem 0.3rem;
+  border-radius: 0.2rem 0.7rem 0.7rem 0.2rem;
+  background: #e7d4b4;
+  box-shadow: 0 10px 25px rgb(0 0 0 / 40%);
+}
+.ritual-book__cover {
+  position: absolute;
+  inset: 0 0.35rem 0.35rem 0;
+  display: grid;
+  place-items: center;
+  padding: 0.9rem;
+  border-radius: 0.2rem 0.65rem 0.65rem 0.2rem;
+  background: linear-gradient(120deg, #3d0d1c, #811d36);
+  border: 1px solid var(--color-gold);
+  transform-origin: right center;
+  transition: transform 240ms ease;
+}
+.ritual-book__frame {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--color-gold);
+  outline: 1px solid rgb(201 163 92 / 40%);
+  outline-offset: -5px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+}
+.ritual-book__title {
+  color: var(--color-gold-soft);
+  font-size: clamp(1.1rem, 5vw, 1.5rem);
+  font-weight: 700;
+}
+.ritual-book__ornament {
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-gold);
+  transform: rotate(45deg);
+  outline: 1px solid var(--color-gold);
+  outline-offset: -5px;
+  background: var(--color-burgundy-deep);
+}
+.fal-book-button:hover .ritual-book__cover {
+  transform: rotateY(12deg);
+}
+.fal-ritual--opening .ritual-book__cover {
+  animation: open-divan 850ms cubic-bezier(.2,.75,.2,1) forwards;
+}
+@keyframes open-divan { from { transform: rotateY(0); } to { transform: rotateY(155deg); } }
+.fal-intention-title {
+  font-size: 1.15rem;
+  color: var(--color-gold-soft);
+}
+.fal-reflection {
+  max-width: 55ch;
+  margin-inline: auto;
+  text-align: center;
+}
+.fal-result .fal-poem-card {
+  background: #f1e4ca;
+  color: #401727;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+}
+.fal-result .fal-poem-text {
+  color: #401727;
+  font-size: clamp(1.3rem, 4vw, 1.7rem);
+}
+.fal-result .fal-attribution .reveal-label, .fal-result .fal-attribution .source-text {
+  color: #633630;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fal-ritual--opening .ritual-book__cover {
+    animation: none;
+  }
+  .fal-book-button:hover .ritual-book__cover {
+    transform: none;
   }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   charadePrompts,
@@ -34,6 +34,7 @@ import {
   type PromptOutcome,
   type ShareCardProps,
 } from "@yaldaverse/shared";
+import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
 import { appBaseUrl } from "../lib/clipboard";
@@ -51,27 +52,46 @@ const CATEGORY_LABELS: Record<PartyCategory, CategoryKey> = {
   emoji: "modeEmoji",
 };
 
+type PartySession = PartyState & { awaitingHandoff?: boolean };
+
+function validatePartySession(value: unknown): value is PartySession {
+  if (!validatePartyState(value)) return false;
+  const pending = (value as PartySession).awaitingHandoff;
+  return pending === undefined || pending === false ||
+    (pending === true && value.phase === "question" && value.turnDeadline === null);
+}
+
+function prepareHandoff(next: PartyState): PartySession {
+  return next.phase === "question" ? { ...next, awaitingHandoff: true, turnDeadline: null } : next;
+}
+
 export function PartyPage() {
   const { t, locale } = useLocale();
   const { value: state, setValue: setState, recovered, dismissRecovered } = useActivityState(
     "party",
-    validatePartyState,
+    validatePartySession,
   );
   const [teamNames, setTeamNames] = useState<string[]>(["", ""]);
   const [roundCount, setRoundCount] = useState<number>(3);
   const [category, setCategory] = useState<PartyCategory>("all");
   const [timerSeconds, setTimerSeconds] = useState<number>(0);
+  const [invalidTeam, setInvalidTeam] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [anonymize, setAnonymize] = useState(false);
   const [now, setNow] = useState<number>(() => Date.now());
-  const statusRef = useRef<HTMLDivElement | null>(null);
 
   const handleStart = useCallback(() => {
     setError(null);
-    const trimmed = teamNames.map((name) => name.trim());
+    setInvalidTeam(null);
+    const trimmed = teamNames.map((name, index) => name.trim() || format(t.party.defaultTeam, { number: index + 1 }));
+    function showTeamError(index: number, message: string) {
+      setError(message);
+      setInvalidTeam(index);
+      document.getElementById(`team-${index}`)?.focus();
+    }
     if (trimmed.some((name) => name.length > MAX_TEAM_NAME_LENGTH)) {
-      setError(t.party.nameTooLong);
+      showTeamError(trimmed.findIndex((name) => name.length > MAX_TEAM_NAME_LENGTH), t.party.nameTooLong);
       return;
     }
     if (trimmed.some((name) => name.length === 0) || trimmed.length < MIN_TEAMS) {
@@ -80,7 +100,7 @@ export function PartyPage() {
     }
     const lowered = trimmed.map((name) => name.toLocaleLowerCase(locale === "fa" ? "fa" : "en"));
     if (new Set(lowered).size !== lowered.length) {
-      setError(t.party.duplicateTeamNames);
+      showTeamError(lowered.findIndex((name, index) => lowered.indexOf(name) !== index), t.party.duplicateTeamNames);
       return;
     }
     try {
@@ -122,7 +142,10 @@ export function PartyPage() {
       const current = Date.now();
       setNow(current);
       if (state.turnDeadline !== null && current >= state.turnDeadline) {
-        setState(expirePartyTurn(state, current));
+        setState((latest) => {
+          if (!latest || latest !== state) return latest;
+          return prepareHandoff(expirePartyTurn(latest, current));
+        });
       }
     }, 250);
     const onVisible = () => tick();
@@ -135,22 +158,25 @@ export function PartyPage() {
     };
   }, [state, setState]);
 
-  useEffect(() => {
-    if (recovered) dismissRecovered();
-  }, [recovered, dismissRecovered]);
+  usePhaseFocus(state ? `${state.phase}:${state.roundIndex}:${state.currentTeamIndex}:${state.awaitingHandoff ?? false}` : "setup");
+
+  const resetGame = () => {
+    if (window.confirm(t.common.restartConfirm)) setState(null);
+  };
 
   const standingRows = useMemo(() => (state ? getStandings(state) : []), [state]);
 
   const shareCard: ShareCardProps | null = useMemo(() => {
     if (!state || state.phase !== "finished") return null;
-    const winners = standingRows.filter((row) => row.rank === 1);
+    const displayedRows = standingRows.map((row, index) => ({
+      ...row,
+      name: anonymize ? format(t.share.teamFallback, { number: index + 1 }) : row.name,
+    }));
+    const winners = displayedRows.filter((row) => row.rank === 1);
     const names = winners.map((winner) => winner.name).join(" · ");
     const resolution =
       winners.length > 1 ? format(t.party.shareTie, { names }) : format(t.party.shareWinners, { names });
-    const details = standingRows.map((row, index) => {
-      const name = anonymize ? format(t.share.teamFallback, { number: index + 1 }) : row.name;
-      return `#${row.rank} ${name} — ${row.score}`;
-    });
+    const details = displayedRows.map((row) => `#${row.rank} ${row.name} — ${row.score}`);
     return {
       activity: "party",
       title: t.party.shareTitle,
@@ -166,21 +192,17 @@ export function PartyPage() {
   if (state === null) {
     return (
       <section className="page page--wide" aria-labelledby="party-setup-title">
-        <span className="page__eyebrow">{t.nav.party}</span>
         <h1 id="party-setup-title" className="page__title">
           {t.party.setupTitle}
         </h1>
-        <p className="page__description">{t.party.setupSubtitle}</p>
+        <p className="page__description">{t.party.quickStart}</p>
 
-        <div className="info-card">
-          <h2 className="info-card__title">{t.party.instructionsTitle}</h2>
-          <ol className="instruction-list">
-            <li>{t.party.instruction1}</li>
-            <li>{t.party.instruction2}</li>
-            <li>{t.party.instruction3}</li>
-          </ol>
-        </div>
-
+        {recovered && (
+          <p className="notice-banner" role="status">
+            {t.common.storageRecovered}{" "}
+            <button type="button" className="button-ghost" onClick={dismissRecovered}>{t.common.close}</button>
+          </p>
+        )}
         <form
           className="setup-form"
           onSubmit={(event) => {
@@ -190,6 +212,7 @@ export function PartyPage() {
         >
           <fieldset className="field">
             <legend>{t.party.teamsLabel}</legend>
+            {error && <p id="team-error" className="form-error" role="alert">{error}</p>}
             <div className="team-fields">
               {teamNames.map((name, index) => {
                 const number = index + 1;
@@ -202,12 +225,16 @@ export function PartyPage() {
                       id={`team-${index}`}
                       type="text"
                       value={name}
+                      aria-invalid={invalidTeam === index || undefined}
+                      aria-describedby={invalidTeam === index ? "team-error" : undefined}
                       maxLength={MAX_TEAM_NAME_LENGTH + 8}
                       placeholder={format(t.party.teamNamePlaceholder, { number })}
                       onChange={(event) => {
                         const next = [...teamNames];
                         next[index] = event.target.value;
                         setTeamNames(next);
+                        setInvalidTeam(null);
+                        setError(null);
                       }}
                     />
                     {teamNames.length > MIN_TEAMS && (
@@ -235,72 +262,74 @@ export function PartyPage() {
             )}
           </fieldset>
 
-          <fieldset className="field">
-            <legend>{t.party.roundCountLabel}</legend>
-            <div className="choice-row">
-              {PARTY_ROUND_CHOICES.map((count) => (
-                <label key={count} className={`choice-pill${roundCount === count ? " is-selected" : ""}`}>
-                  <input
-                    type="radio"
-                    name="round-count"
-                    value={count}
-                    checked={roundCount === count}
-                    onChange={() => setRoundCount(count)}
-                  />
-                  {format(t.party.roundCountValue, { count })}
-                </label>
-              ))}
-            </div>
-            {roundCount === 10 && <p className="hint">{t.party.tenRoundsHint}</p>}
-          </fieldset>
+          <details className="disclosure party-settings">
+            <summary>
+              {t.party.settings}
+              <span className="settings-summary">
+                {format(t.party.roundCountValue, { count: roundCount })} · {t.party[CATEGORY_LABELS[category]]} · {timerSeconds === 0 ? t.party.timerOff : timerSeconds === 30 ? t.party.timer30 : t.party.timer60}
+              </span>
+            </summary>
+            <fieldset className="field">
+              <legend>{t.party.roundCountLabel}</legend>
+              <div className="choice-row">
+                {PARTY_ROUND_CHOICES.map((count) => (
+                  <label key={count} className={`choice-pill${roundCount === count ? " is-selected" : ""}`}>
+                    <input
+                      type="radio"
+                      name="round-count"
+                      value={count}
+                      checked={roundCount === count}
+                      onChange={() => setRoundCount(count)}
+                    />
+                    {format(t.party.roundCountValue, { count })}
+                  </label>
+                ))}
+              </div>
+              {roundCount === 10 && <p className="hint">{t.party.tenRoundsHint}</p>}
+            </fieldset>
 
-          <fieldset className="field">
-            <legend>{t.party.modeLabel}</legend>
-            <div className="choice-row">
-              {PARTY_CATEGORIES.map((item) => (
-                <label key={item} className={`choice-pill${category === item ? " is-selected" : ""}`}>
-                  <input
-                    type="radio"
-                    name="category"
-                    value={item}
-                    checked={category === item}
-                    onChange={() => setCategory(item)}
-                  />
-                  {t.party[CATEGORY_LABELS[item]]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+            <fieldset className="field">
+              <legend>{t.party.modeLabel}</legend>
+              <div className="choice-row">
+                {PARTY_CATEGORIES.map((item) => (
+                  <label key={item} className={`choice-pill${category === item ? " is-selected" : ""}`}>
+                    <input
+                      type="radio"
+                      name="category"
+                      value={item}
+                      checked={category === item}
+                      onChange={() => setCategory(item)}
+                    />
+                    {t.party[CATEGORY_LABELS[item]]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
-          <fieldset className="field">
-            <legend>{t.party.timerLabel}</legend>
-            <div className="choice-row">
-              {PARTY_TIMER_CHOICES.map((seconds) => (
-                <label key={seconds} className={`choice-pill${timerSeconds === seconds ? " is-selected" : ""}`}>
-                  <input
-                    type="radio"
-                    name="timer"
-                    value={seconds}
-                    checked={timerSeconds === seconds}
-                    onChange={() => setTimerSeconds(seconds)}
-                  />
-                  {seconds === 0
-                    ? t.party.timerOff
-                    : seconds === 30
-                      ? t.party.timer30
-                      : t.party.timer60}
-                </label>
-              ))}
-            </div>
-            {timerSeconds > 0 && <p className="hint">{t.party.timerNote}</p>}
-          </fieldset>
+            <fieldset className="field">
+              <legend>{t.party.timerLabel}</legend>
+              <div className="choice-row">
+                {PARTY_TIMER_CHOICES.map((seconds) => (
+                  <label key={seconds} className={`choice-pill${timerSeconds === seconds ? " is-selected" : ""}`}>
+                    <input
+                      type="radio"
+                      name="timer"
+                      value={seconds}
+                      checked={timerSeconds === seconds}
+                      onChange={() => setTimerSeconds(seconds)}
+                    />
+                    {seconds === 0
+                      ? t.party.timerOff
+                      : seconds === 30
+                        ? t.party.timer30
+                        : t.party.timer60}
+                  </label>
+                ))}
+              </div>
+              {timerSeconds > 0 && <p className="hint">{t.party.timerNote}</p>}
+            </fieldset>
 
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-
+          </details>
           <div className="page__actions">
             <button type="submit" className="cta">
               {t.party.startGame}
@@ -310,6 +339,15 @@ export function PartyPage() {
             </Link>
           </div>
         </form>
+        <details className="disclosure">
+          <summary>{t.party.instructionsTitle}</summary>
+          <ol className="instruction-list">
+            <li>{t.party.instruction1}</li>
+            <li>{t.party.instruction2}</li>
+            <li>{t.party.instruction3}</li>
+          </ol>
+        </details>
+
       </section>
     );
   }
@@ -319,11 +357,32 @@ export function PartyPage() {
   const progressLabel = format(t.party.progress, { current: state.roundIndex + 1, total: totalRounds });
 
   function safeSubmit(teamId: string, answer: string) {
-    try {
-      setState(submitPartyAnswer(state as PartyState, teamId, answer, Date.now()));
-    } catch {
-      // Ignore duplicate clicks: the engine rejects repeated submissions.
-    }
+    const submittedAt = Date.now();
+    setState((latest) => {
+      if (!latest || latest !== state || latest.awaitingHandoff) return latest;
+      try {
+        return prepareHandoff(submitPartyAnswer(latest, teamId, answer, submittedAt));
+      } catch {
+        return latest;
+      }
+    });
+  }
+
+  if (state.awaitingHandoff && state.phase === "question") {
+    return (
+      <section className="page page--wide game-screen handoff" aria-labelledby="party-handoff-title">
+        <p className="game-progress">{progressLabel}</p>
+        <h1 id="party-handoff-title" className="page__title">{t.party.readyTitle}</h1>
+        <p className="turn-banner" role="status">{format(t.party.turnLabel, { team: currentTeam(state).name })}</p>
+        <p>{t.party.readyBody}</p>
+        <button className="cta" type="button" data-testid="party-ready" onClick={() => {
+          const start = Date.now();
+          setNow(start);
+          setState({ ...state, awaitingHandoff: false, turnDeadline: state.turnTimeMs === null ? null : start + state.turnTimeMs });
+        }}>{t.party.readyAction}</button>
+        <button className="button-secondary" type="button" onClick={resetGame}>{t.common.restartGame}</button>
+      </section>
+    );
   }
 
   if (state.phase === "question") {
@@ -414,6 +473,16 @@ export function PartyPage() {
           </>
         )}
         <p className="hint">{t.party.passHint}</p>
+        <details className="disclosure">
+          <summary>{t.party.instructionsTitle}</summary>
+          <ol className="instruction-list">
+            <li>{t.party.instruction1}</li>
+            <li>{t.party.instruction2}</li>
+            <li>{t.party.instruction3}</li>
+          </ol>
+        </details>
+
+        <button className="button-ghost" type="button" onClick={resetGame}>{t.common.restartGame}</button>
       </section>
     );
   }
@@ -510,6 +579,7 @@ export function PartyPage() {
             {t.party.showScoreboard}
           </button>
         </div>
+        <button className="button-ghost" type="button" onClick={resetGame}>{t.common.restartGame}</button>
       </section>
     );
   }
@@ -529,12 +599,13 @@ export function PartyPage() {
           <button
             type="button"
             className="cta"
-            onClick={() => setState(advanceParty(state, Date.now()))}
+            onClick={() => setState(prepareHandoff(advanceParty(state, Date.now())))}
             data-testid="party-next-round"
           >
             {isLast ? t.party.showFinalResults : t.party.nextRound}
           </button>
         </div>
+        <button className="button-ghost" type="button" onClick={resetGame}>{t.common.restartGame}</button>
       </section>
     );
   }
@@ -574,7 +645,6 @@ export function PartyPage() {
           anonymize={{ enabled: anonymize, onToggle: () => setAnonymize((value) => !value) }}
         />
       )}
-      <div ref={statusRef} />
     </section>
   );
 }

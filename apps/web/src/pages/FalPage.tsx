@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { falPoems } from "@yaldaverse/content";
 import { selectFalPoem } from "@yaldaverse/game-engine";
 import type { ShareCardProps } from "@yaldaverse/shared";
+import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
 import { appBaseUrl } from "../lib/clipboard";
@@ -27,9 +28,7 @@ export function FalPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const timerRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    if (recovered) dismissRecovered();
-  }, [recovered, dismissRecovered]);
+  usePhaseFocus(step);
 
   const clearPendingTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -82,32 +81,25 @@ export function FalPage() {
   if (step === "intention" || step === "book") {
     return (
       <section className="page fal-page" aria-labelledby="fal-title">
-        <span className="page__eyebrow">{t.nav.fal}</span>
         <h1 id="fal-title" className="page__title">
-          {step === "intention" ? t.fal.silenceTitle : t.fal.introTitle}
+          {t.fal.introTitle}
         </h1>
+        {step === "intention" && <h2 className="fal-intention-title">{t.fal.silenceTitle}</h2>}
         <p className="page__description">
           {step === "intention" ? t.fal.silenceBody : t.fal.introDescription}
         </p>
         {recovered && (
           <p className="notice-banner" role="status">
-            {t.common.storageRecovered}
+            {t.common.storageRecovered} <button type="button" className="button-ghost" onClick={dismissRecovered}>{t.common.close}</button>
           </p>
         )}
-        <div className="fal-book" aria-hidden="true">
-          <svg viewBox="0 0 320 220" role="presentation" focusable="false">
-            <defs>
-              <linearGradient id="fal-page" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#5b1428" />
-                <stop offset="100%" stopColor="#2c0914" />
-              </linearGradient>
-            </defs>
-            <rect x="48" y="28" width="224" height="164" rx="10" fill="url(#fal-page)" stroke="#c9a35c" strokeWidth="3" />
-            <path d="M160 28v164" stroke="#c9a35c" strokeWidth="2" strokeOpacity="0.7" />
-            <path d="M70 60h70M70 84h62M70 108h70M70 132h50" stroke="#e6cf9a" strokeOpacity="0.55" strokeWidth="3" strokeLinecap="round" />
-            <path d="M180 60h70M180 84h58M180 108h70M180 132h44" stroke="#e6cf9a" strokeOpacity="0.55" strokeWidth="3" strokeLinecap="round" />
-            <circle cx="160" cy="110" r="14" fill="#b3243c" stroke="#c9a35c" strokeWidth="2.5" />
-          </svg>
+        <div className="fal-ritual">
+          {step === "book" ? (
+            <button type="button" className="fal-book-button" data-testid="fal-open" onClick={openBook}>
+              <BookCover />
+              <span className="cta">{t.fal.openBook}</span>
+            </button>
+          ) : <BookCover />}
         </div>
         {step === "intention" ? (
           <div className="page__actions">
@@ -125,22 +117,10 @@ export function FalPage() {
           </div>
         ) : (
           <div className="page__actions">
-            <button
-              type="button"
-              className="cta"
-              data-testid="fal-open"
-              onClick={openBook}
-            >
-              {t.fal.openBook}
-            </button>
-            <Link className="button-secondary" to="/">
-              {t.common.backHome}
-            </Link>
+            <Link className="button-secondary" to="/">{t.common.backHome}</Link>
           </div>
         )}
-        <div className="info-card">
-          <p>{t.fal.reflectionNote}</p>
-        </div>
+        <p className="hint fal-reflection">{t.fal.reflectionNote}</p>
       </section>
     );
   }
@@ -148,19 +128,10 @@ export function FalPage() {
   if (step === "opening") {
     return (
       <section className="page fal-page" aria-labelledby="fal-opening-title">
-        <span className="page__eyebrow">{t.nav.fal}</span>
         <h1 id="fal-opening-title" className="page__title">
           {t.fal.opening}
         </h1>
-        <div className="fal-book fal-book--opening" aria-hidden="true">
-          <svg viewBox="0 0 320 220" role="presentation" focusable="false">
-            <rect x="48" y="28" width="224" height="164" rx="10" fill="#5b1428" stroke="#c9a35c" strokeWidth="3" />
-            <circle cx="160" cy="110" r="22" fill="none" stroke="#e6cf9a" strokeWidth="3" strokeDasharray="5 8" />
-          </svg>
-        </div>
-        <p className="page__description" role="status" aria-live="polite">
-          {t.fal.opening}
-        </p>
+        <div className="fal-ritual fal-ritual--opening"><BookCover /></div>
       </section>
     );
   }
@@ -193,7 +164,6 @@ export function FalPage() {
 
   return (
     <section className="page page--wide fal-page fal-result" aria-labelledby="fal-poem-title">
-      <span className="page__eyebrow">{t.nav.fal}</span>
       <h1 id="fal-poem-title" className="page__title">
         {t.fal.poemReady}
       </h1>
@@ -250,5 +220,19 @@ export function FalPage() {
         />
       )}
     </section>
+  );
+}
+
+function BookCover() {
+  return (
+    <span className="ritual-book" aria-hidden="true">
+      <span className="ritual-book__pages" />
+      <span className="ritual-book__cover">
+        <span className="ritual-book__frame">
+          <span className="ritual-book__title" lang="fa" dir="rtl">دیوان حافظ</span>
+          <span className="ritual-book__ornament" />
+        </span>
+      </span>
+    </span>
   );
 }

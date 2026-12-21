@@ -295,7 +295,7 @@
 }
 
 .team-row input::placeholder {
-  color: rgb(216 196 173 / 60%);
+  color: var(--color-text-muted);
 }
 
 .choice-row {

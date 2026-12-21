@@ -9,6 +9,7 @@ import {
 } from "@yaldaverse/game-engine";
 import { format } from "@yaldaverse/i18n";
 import type { ShareCardProps } from "@yaldaverse/shared";
+import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
 import { appBaseUrl, copyText } from "../lib/clipboard";
@@ -35,9 +36,7 @@ export function PersonaPage() {
   const [copied, setCopied] = useState<string>("");
   const challengeParam = searchParams.get("c");
 
-  useEffect(() => {
-    if (recovered) dismissRecovered();
-  }, [recovered, dismissRecovered]);
+  usePhaseFocus(state ? `${state.finished}:${state.index}` : "intro");
 
   useEffect(() => {
     if (!challengeParam) return;
@@ -121,8 +120,10 @@ export function PersonaPage() {
       </p>
       <div className="page__actions">
         {notice.kind === "pending" && (
-          <button type="button" className="cta" onClick={startFresh}>
-            {t.persona.start}
+          <button type="button" className="cta" onClick={() => {
+            if (!state || window.confirm(t.common.restartConfirm)) startFresh();
+          }}>
+            {state ? t.common.restartGame : t.persona.start}
           </button>
         )}
         <button type="button" className="button-secondary" onClick={() => setNotice(null)}>
@@ -140,14 +141,15 @@ export function PersonaPage() {
           {t.persona.introTitle}
         </h1>
         <p className="page__description">{t.persona.introDescription}</p>
-        <div className="persona-row" aria-hidden="true">
+        <div className="persona-row">
           {personas.map((persona) => (
             <span key={persona.id} className="persona-chip">
-              <span>{persona.emblem}</span>
+              <span aria-hidden="true">{persona.emblem}</span>
               <span>{persona.title[locale]}</span>
             </span>
           ))}
         </div>
+        {recovered && <p className="notice-banner" role="status">{t.common.storageRecovered} <button type="button" className="button-ghost" onClick={dismissRecovered}>{t.common.close}</button></p>}
         {noticeBanner}
         <div className="info-card">
           <p>{t.persona.disclaimer}</p>
@@ -179,6 +181,7 @@ export function PersonaPage() {
           <p className="page__description">{result.description[locale]}</p>
         </div>
 
+        {noticeBanner}
         <div className="persona-detail-grid">
           <div className="info-card">
             <h2 className="info-card__title">{t.persona.roleLabel}</h2>

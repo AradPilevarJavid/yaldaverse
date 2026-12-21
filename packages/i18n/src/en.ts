@@ -41,6 +41,8 @@ export const en = {
     noAccount: "No registration. Works offline after the first visit.",
   },
   common: {
+    restartGame: "Restart game",
+    restartConfirm: "Restart this activity? Your current progress will be replaced.",
     backHome: "Back to home",
     loading: "Loading…",
     close: "Close",
@@ -72,6 +74,12 @@ export const en = {
     closeMenu: "Close menu",
   },
   party: {
+    settings: "Customize game",
+    quickStart: "Start with two teams, or give them your own names.",
+    defaultTeam: "Team {number}",
+    readyTitle: "Pass the device",
+    readyBody: "When the next team is ready, start their turn.",
+    readyAction: "Ready to play",
     setupTitle: "Set up your Yalda game",
     setupSubtitle:
       "Add two to six teams, choose rounds, categories, and an optional timer, then pass the device around. No account needed.",
@@ -146,6 +154,7 @@ export const en = {
     notEnoughContent: "There is not enough content for this category and round count. Try mixed games or fewer rounds.",
   },
   poetry: {
+    persianReading: "This game uses Persian verses. Reading Persian is needed to compare the poems.",
     introTitle: "Hafez or AI?",
     introDescription:
       "Read two Persian excerpts. One is by Hafez and one was written by a language model. Choose the authentic one.",

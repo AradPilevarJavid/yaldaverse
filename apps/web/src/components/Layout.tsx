@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useLocale } from "../locale";
 
@@ -39,7 +39,12 @@ export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
+  const previousPath = useRef(location.pathname);
   useEffect(() => {
+    if (previousPath.current !== location.pathname) {
+      previousPath.current = location.pathname;
+      document.getElementById("main-content")?.focus();
+    }
     setMenuOpen(false);
   }, [location.pathname]);
 
@@ -69,16 +74,26 @@ export function Layout() {
             </span>
           </Link>
 
-          <button
-            type="button"
-            className="menu-toggle"
-            aria-expanded={menuOpen}
-            aria-controls="site-nav"
-            aria-label={menuOpen ? t.common.closeMenu : t.common.openMenu}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span>
-          </button>
+          <div className="header-controls">
+            <button
+              type="button"
+              className="lang-toggle"
+              onClick={toggleLocale}
+              aria-label={t.switchLanguageLabel}
+            >
+              {t.switchLanguage}
+            </button>
+            <button
+              type="button"
+              className="menu-toggle"
+              aria-expanded={menuOpen}
+              aria-controls="site-nav"
+              aria-label={menuOpen ? t.common.closeMenu : t.common.openMenu}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span>
+            </button>
+          </div>
 
           <nav
             id="site-nav"
@@ -90,14 +105,6 @@ export function Layout() {
                 {link.label}
               </NavLink>
             ))}
-            <button
-              type="button"
-              className="lang-toggle"
-              onClick={toggleLocale}
-              aria-label={t.switchLanguageLabel}
-            >
-              {t.switchLanguage}
-            </button>
           </nav>
         </div>
       </header>

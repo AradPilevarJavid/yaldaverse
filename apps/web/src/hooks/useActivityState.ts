@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import {
   readEnvelope,
   writeEnvelope,
@@ -8,7 +8,7 @@ import {
 
 export type ActivityStateHandle<T> = {
   value: T | null;
-  setValue: (next: T | null) => void;
+  setValue: Dispatch<SetStateAction<T | null>>;
   /** True when old or corrupt saved data was detected and cleared. */
   recovered: boolean;
   dismissRecovered: () => void;

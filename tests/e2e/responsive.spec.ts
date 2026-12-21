@@ -289,6 +289,8 @@ test.describe("responsive layout regressions", () => {
         if (await page.locator('[data-testid="party-show-scoreboard"]').isVisible().catch(() => false)) {
           break;
         }
+        const ready = page.getByTestId("party-ready");
+        if (await ready.isVisible()) await ready.click();
         const option = page.locator(".option-grid .option-button").first();
         const success = page.locator(".host-actions .cta");
         const skip = page.locator(".host-actions .button-secondary").first();

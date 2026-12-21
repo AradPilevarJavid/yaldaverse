@@ -25,21 +25,23 @@ export function ShareCardModal({
 }: Props) {
   const { t } = useLocale();
   const [format, setFormat] = useState<ShareFormat>("portrait");
-  const [preview, setPreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ image: string; card: ShareCardProps; format: ShareFormat } | null>(null);
   const [status, setStatus] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const closeRef = useRef<HTMLButtonElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    const dialog = dialogRef.current;
+    const trigger = document.activeElement;
+    dialog?.showModal();
     closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+    return () => {
+      dialog?.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -49,8 +51,7 @@ export function ShareCardModal({
     renderShareCard(card, format)
       .then((canvas) => {
         if (cancelled) return;
-        canvasRef.current = canvas;
-        setPreview(canvas.toDataURL("image/png"));
+        setPreview({ image: canvas.toDataURL("image/png"), card, format });
         setStatus("");
       })
       .catch(() => {
@@ -121,99 +122,101 @@ export function ShareCardModal({
   if (!open) return null;
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
+    <dialog
+      ref={dialogRef}
+      className="modal share-modal"
+      aria-labelledby="share-modal-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target !== event.currentTarget) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
       }}
     >
-      <div
-        className="modal share-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="share-modal-title"
-      >
-        <div className="modal__head">
-          <h2 id="share-modal-title">{t.share.title}</h2>
+      <div className="modal__head">
+        <h2 id="share-modal-title">{t.share.title}</h2>
+        <button
+          ref={closeRef}
+          type="button"
+          className="icon-button"
+          onClick={onClose}
+          aria-label={t.share.close}
+        >
+          ✕
+        </button>
+      </div>
+
+      <div className="share-modal__formats" role="group" aria-label={t.share.portrait}>
+        {(["portrait", "square"] as const).map((item) => (
           <button
-            ref={closeRef}
+            key={item}
             type="button"
-            className="icon-button"
-            onClick={onClose}
-            aria-label={t.share.close}
+            className={`choice-pill${format === item ? " is-selected" : ""}`}
+            aria-pressed={format === item}
+            onClick={() => setFormat(item)}
           >
-            ✕
+            {item === "portrait" ? t.share.portrait : t.share.square}
           </button>
-        </div>
+        ))}
+      </div>
 
-        <div className="share-modal__formats" role="group" aria-label={t.share.portrait}>
-          {(["portrait", "square"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={`choice-pill${format === item ? " is-selected" : ""}`}
-              aria-pressed={format === item}
-              onClick={() => setFormat(item)}
-            >
-              {item === "portrait" ? t.share.portrait : t.share.square}
-            </button>
-          ))}
-        </div>
-
-        {anonymize && (
-          <label className="share-modal__toggle">
-            <input
-              type="checkbox"
-              checked={anonymize.enabled}
-              onChange={anonymize.onToggle}
-            />
-            <span>{anonymize.enabled ? t.share.anonymize : t.share.includeNames}</span>
-          </label>
-        )}
-
-        <div className="share-modal__preview">
-          {preview ? (
-            <img src={preview} alt={t.share.preview} data-testid="share-preview" />
-          ) : (
-            <p>{status || t.common.loading}</p>
-          )}
-        </div>
-
-        <div className="share-modal__actions">
-          <button
-            type="button"
-            className="cta"
-            onClick={handleDownload}
+      {anonymize && (
+        <label className="share-modal__toggle">
+          <input
+            type="checkbox"
+            checked={anonymize.enabled}
             disabled={busy}
-            data-testid="share-download"
-          >
-            {t.share.downloadPng}
-          </button>
-          <button type="button" className="button-secondary" onClick={handleNativeShare} disabled={busy}>
-            {t.share.share}
-          </button>
+            onChange={anonymize.onToggle}
+          />
+          <span>{anonymize.enabled ? t.share.anonymize : t.share.includeNames}</span>
+        </label>
+      )}
+
+      <div className="share-modal__preview">
+        {preview && preview.card === card && preview.format === format ? (
+          <img src={preview.image} alt={t.share.preview} data-testid="share-preview" />
+        ) : (
+          <p>{status || t.common.loading}</p>
+        )}
+      </div>
+
+      <div className="share-modal__actions">
+        <button
+          type="button"
+          className="cta"
+          onClick={handleDownload}
+          disabled={busy}
+          data-testid="share-download"
+        >
+          {t.share.downloadPng}
+        </button>
+        <button type="button" className="button-secondary" onClick={handleNativeShare} disabled={busy}>
+          {t.share.share}
+        </button>
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={() => handleCopy(shareUrl, t.share.copied, t.share.copyFailed)}
+        >
+          {t.share.copyLink}
+        </button>
+        {challengeUrl && (
           <button
             type="button"
             className="button-secondary"
-            onClick={() => handleCopy(shareUrl, t.share.copied, t.share.copyFailed)}
+            onClick={() => handleCopy(challengeUrl, t.poetry.challengeCopied, t.share.copyFailed)}
           >
-            {t.share.copyLink}
+            {challengeLabel ?? t.common.challenge}
           </button>
-          {challengeUrl && (
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={() => handleCopy(challengeUrl, t.poetry.challengeCopied, t.share.copyFailed)}
-            >
-              {challengeLabel ?? t.common.challenge}
-            </button>
-          )}
-        </div>
-        <p className="share-modal__status" role="status" aria-live="polite">
-          {status}
-        </p>
+        )}
       </div>
-    </div>
+      <p className="share-modal__status" role="status" aria-live="polite">
+        {status}
+      </p>
+    </dialog>
   );
 }

@@ -103,22 +103,11 @@ export function HomePage() {
             </g>
           </svg>
         </div>
-        <span className="hero__eyebrow">
-          <span aria-hidden="true">✦</span> {t.brand} <span aria-hidden="true">✦</span>
-        </span>
-        <h1 id="hero-title" className="hero__title">
-          {t.home.heroTitle}
-        </h1>
-        <p className="hero__subtitle">{t.home.heroSubtitle}</p>
-        <div className="hero__actions">
-          <Link className="cta cta--large" to="/party">
-            {t.home.start}
-          </Link>
-          <Link className="button-secondary" to="/poetry">
-            {t.nav.poetry}
-          </Link>
+        <div className="hero__copy">
+          <h1 id="hero-title" className="hero__title">{t.home.heroTitle}</h1>
+          <p className="hero__subtitle">{t.home.heroSubtitle}</p>
+          <p className="hero__note">{t.home.noAccount}</p>
         </div>
-        <p className="hero__note">{t.home.noAccount}</p>
       </section>
 
       {hasSaved && (
@@ -145,14 +134,12 @@ export function HomePage() {
         <div className="activity-grid">
           {activities.map((activity) => (
             <Link key={activity.key} to={activity.to} className={`activity-card ${activity.accent}`}>
-              <span className="activity-card__emblem" aria-hidden="true">
-                {activity.emblem}
-              </span>
-              <h3>{t.nav[activity.key]}</h3>
+              <div className="activity-card__heading">
+                <span className="activity-card__emblem" aria-hidden="true">{activity.emblem}</span>
+                <h3>{t.nav[activity.key]}</h3>
+                <span className="activity-card__link" aria-hidden="true">{locale === "fa" ? "←" : "→"}</span>
+              </div>
               <p>{t.home[activity.descriptionKey]}</p>
-              <span className="activity-card__link">
-                {t.home.play} <span aria-hidden="true">{locale === "fa" ? "←" : "→"}</span>
-              </span>
             </Link>
           ))}
         </div>
