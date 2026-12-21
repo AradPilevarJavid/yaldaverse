@@ -7,14 +7,14 @@ Yaldaverse brings the atmosphere of a Yalda gathering to the web: short party ga
 
 - **Maintainer:** [Arad Pilevar Javid](https://github.com/AradPilevarJavid)
 - **Repository:** <https://github.com/AradPilevarJavid/yaldaverse>
-- **License:** custom MIT + No Claude License (`MITNC-1.0`); see [LICENSE](LICENSE) for its scope and exclusions.
+- **License:** [MIT + No Claude License (`MITNC-1.0`)](LICENSE), a custom license with scope and exclusions described in the license file.
 
 ## Status
 
 Version `0.1.0`. The features listed below are implemented and tested.
 
-- Content is marked version `1.0.0-draft`. It passes schema validation but still needs human review before a public launch. See [docs/content-review.md](docs/content-review.md).
-- No public deployment has been performed from this repository yet. Deployment files and instructions are included.
+- Content is marked version `1.0.0-draft`. It passes schema validation but still needs human review before it can be treated as final. See [docs/content-review.md](docs/content-review.md).
+- The public site is deployed at <https://aradpilevarjavid.github.io/yaldaverse/>.
 - The optional research feature is disabled by default and shows synthetic preview data only.
 
 ## Features
@@ -107,13 +107,11 @@ More detail: [docs/architecture.md](docs/architecture.md), [docs/game-engine.md]
 
 ## Testing
 
-Current results from this repository:
-
-- **Unit and integration tests:** 109 tests in 8 files pass (`npm test`), including 13 tests against a real local Socket.IO server.
-- **Coverage (`npm run test:coverage`):** overall 93.4% statements / 82.98% branches; game engine 94.65% statements / 84.53% branches; content schemas 89.76% / 88.63%; server 87.2% / 77.32%.
-- **End-to-end tests:** 24 Playwright tests pass on desktop Chromium and mobile-emulated Chromium. On this machine they ran through the installed Microsoft Edge channel because the Playwright browser download was blocked. CI uses the standard Playwright Chromium build.
-- **Not run:** Firefox, WebKit, real physical devices, Lighthouse, and axe-core.
-- GitHub Pages production-path regressions run separately against the `/yaldaverse/` production preview in the deploy workflow.
+- `npm test` runs the unit and server integration tests, including tests against a real local Socket.IO server.
+- `npm run test:coverage` runs the same suite with V8 coverage.
+- `npm run test:e2e` builds the root-path app and runs Playwright tests on desktop Chromium and mobile emulation.
+- The GitHub Pages deployment workflow separately tests the production build under `/yaldaverse/`, including routing, assets, offline behavior, and mobile layout.
+- CI currently targets Chromium. Firefox, WebKit, physical-device testing, Lighthouse, and axe-core are not part of the configured checks.
 
 Details and scenarios: [docs/testing.md](docs/testing.md).
 
@@ -166,15 +164,13 @@ All content lives in `packages/content/src/fixtures/` and is validated by Zod sc
 - The content collection has not been reviewed by a human specialist.
 - Offline play cannot hide answers from a determined user.
 - The multiplayer server holds rooms in memory and cannot scale horizontally as-is.
-- The repository includes a custom MIT + No Claude License (`MITNC-1.0`) in [LICENSE](LICENSE). Read its exclusions and the separate terms/provenance of content and third-party assets before reuse.
-- Automated accessibility checks (axe-core) and Lighthouse scores were not run in this environment.
 
 ## Licensing
 
-The repository declares `LicenseRef-MITNC-1.0` and includes its custom license in [LICENSE](LICENSE). It is not the standard MIT license; read the actual terms. Third-party terms still apply:
+The repository is licensed under the custom [MIT + No Claude License (`MITNC-1.0`)](LICENSE), declared as `LicenseRef-MITNC-1.0` in package metadata. It is not the standard MIT license; read the actual terms. Third-party terms still apply:
 
 - **Vazirmatn font** (`@fontsource/vazirmatn`) is bundled locally under the SIL Open Font License 1.1.
-- **Hafez poems** are public-domain historical works, but each recorded source edition still needs verification before launch.
+- **Hafez poems** are public-domain historical works, but some recorded source editions still need verification before their attributions can be considered final.
 - **Generated excerpts** and **original copy** need maintainer review before redistribution claims.
 - **Share-card / home illustrations** are original SVG code in this repository; the social preview image was generated for this project.
 
