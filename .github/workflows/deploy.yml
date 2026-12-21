@@ -3,77 +3,46 @@ name: Deploy GitHub Pages
 on:
   push:
     branches: [master]
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - ".github/ISSUE_TEMPLATE/**"
-      - ".github/PULL_REQUEST_TEMPLATE/**"
-      - ".github/agents/**"
-      - ".github/instructions/**"
-      - ".github/copilot-instructions.md"
-      - "AGENTS.md"
-      - "AGENTS.override.md"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Serialize releases without superseding queued production commits when a later
+# push arrives (including documentation-only pushes).
 concurrency:
   group: github-pages
   cancel-in-progress: false
+  queue: max
 
 jobs:
-  verify:
-    name: Verify source commit
-    uses: ./.github/workflows/verify.yml
-    permissions:
-      contents: read
-
-  build:
-    name: Build and test Pages artifact
-    needs: verify
-    if: github.ref == 'refs/heads/master'
+  changes:
+    name: Detect relevant changes
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Build for GitHub Pages
-        run: npm run build
+          fetch-depth: 0
+      - id: filter
         env:
-          VITE_BASE_PATH: /yaldaverse/
-          VITE_PUBLIC_APP_URL: https://aradpilevarjavid.github.io/yaldaverse
-          VITE_SERVER_URL: ""
-      - run: npx playwright install --with-deps chromium
-      - name: Test production build under the Pages base path
-        run: npx playwright test tests/e2e/github-pages.spec.ts
-        env:
-          PLAYWRIGHT_GITHUB_PAGES: "true"
-          PLAYWRIGHT_PREVIEW_PORT: "4174"
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: apps/web/dist
-      - name: Upload Pages regression failure reports
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: github-pages-failure-reports
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
+          BEFORE_SHA: ${{ github.event.before }}
+        run: bash scripts/detect-ci-changes.sh
+
+  verify:
+    name: Verify source commit
+    needs: changes
+    if: needs.changes.outputs.relevant != 'false'
+    uses: ./.github/workflows/verify.yml
+    with:
+      build_pages: ${{ github.ref == 'refs/heads/master' }}
 
   deploy:
     name: Deploy verified artifact
-    needs: build
-    if: github.ref == 'refs/heads/master'
+    needs: verify
+    if: github.ref == 'refs/heads/master' && needs.verify.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
