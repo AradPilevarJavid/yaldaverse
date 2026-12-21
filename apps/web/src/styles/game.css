@@ -168,8 +168,14 @@
 
 .answer-row__team,
 .standings__name {
+  min-width: 0;
   font-weight: 700;
   color: var(--color-cream);
+}
+
+.answer-row > *,
+.standings__row > * {
+  min-width: 0;
 }
 
 .recap-excerpt {
@@ -278,6 +284,7 @@
 
 .team-row input {
   flex: 1;
+  min-width: 0;
   min-height: var(--tap-target);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);

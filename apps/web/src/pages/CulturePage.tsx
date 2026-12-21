@@ -96,10 +96,12 @@ export function CulturePage() {
             <span className="culture-section__emblem" aria-hidden="true">
               {section.emblem}
             </span>
-            <h2 className="info-card__title">{section.heading[locale]}</h2>
-            {section.body[locale].map((paragraph, index) => (
-              <p key={index}>{paragraph}</p>
-            ))}
+            <div className="culture-section__body">
+              <h2 className="info-card__title">{section.heading[locale]}</h2>
+              {section.body[locale].map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+            </div>
           </section>
         ))}
       </div>

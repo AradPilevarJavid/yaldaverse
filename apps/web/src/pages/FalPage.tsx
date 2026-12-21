@@ -24,8 +24,6 @@ export function FalPage() {
     "local",
   );
   const [step, setStep] = useState<Step>(state ? "reveal" : "intention");
-  const [previousId, setPreviousId] = useState<string | null>(state?.poemId ?? null);
-  const [openingStarted, setOpeningStarted] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -33,11 +31,14 @@ export function FalPage() {
     if (recovered) dismissRecovered();
   }, [recovered, dismissRecovered]);
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
+  const clearPendingTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
   }, []);
+
+  useEffect(() => clearPendingTimer, [clearPendingTimer]);
 
   const poem = useMemo(
     () => (state ? falPoems.find((item) => item.id === state.poemId) ?? null : null),
@@ -45,22 +46,23 @@ export function FalPage() {
   );
 
   const openBook = useCallback(() => {
-    setOpeningStarted(false);
+    if (timerRef.current !== null) return;
     setStep("opening");
     const delay = prefersReducedMotion() ? 50 : 850;
+    const previousPoemId = state?.poemId ?? null;
     timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
       const seed = Math.floor(Math.random() * 1_000_000_000);
-      const selected = selectFalPoem(falPoems, seed, previousId);
-      setState({ poemId: selected.id, previousId });
+      const selected = selectFalPoem(falPoems, seed, previousPoemId);
+      setState({ poemId: selected.id, previousId: previousPoemId });
       setStep("reveal");
     }, delay);
-  }, [previousId, setState]);
+  }, [setState, state?.poemId]);
 
   const anotherReading = useCallback(() => {
-    setPreviousId((current) => state?.poemId ?? current);
-    setOpeningStarted(false);
+    clearPendingTimer();
     setStep("intention");
-  }, [state]);
+  }, [clearPendingTimer]);
 
   const shareCard: ShareCardProps | null = useMemo(() => {
     if (!poem) return null;
@@ -70,7 +72,7 @@ export function FalPage() {
       title: t.fal.shareTitle,
       result: firstLine ?? poem.text,
       subtitle: secondLine,
-      details: [poem.interpretationFa === poem.interpretationEn ? poem.interpretationFa : poem.interpretationFa],
+      details: [locale === "fa" ? poem.interpretationFa : poem.interpretationEn],
       emblem: "🕯️",
       locale,
       appUrl: appBaseUrl(),
@@ -143,7 +145,7 @@ export function FalPage() {
     );
   }
 
-  if (step === "opening" && !poem) {
+  if (step === "opening") {
     return (
       <section className="page fal-page" aria-labelledby="fal-opening-title">
         <span className="page__eyebrow">{t.nav.fal}</span>
@@ -247,9 +249,6 @@ export function FalPage() {
           shareUrl={`${appBaseUrl()}/fal`}
         />
       )}
-      <p className="sr-only" role="status" aria-live="polite">
-        {openingStarted ? "" : ""}
-      </p>
     </section>
   );
 }
