@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { DEFAULT_LOCALE, getDictionary, isLocale } from "@yaldaverse/i18n";
 import type { Locale } from "@yaldaverse/shared";
+import { appRouteUrl } from "../lib/clipboard";
 
 type Props = { children: ReactNode };
 type State = { hasError: boolean; locale: Locale };
@@ -38,7 +39,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <button type="button" className="cta" onClick={() => window.location.reload()}>
               {t.common.reload}
             </button>
-            <a className="button-secondary" href="/">
+            <a className="button-secondary" href={appRouteUrl("/")}>
               {t.common.backHome}
             </a>
           </div>

@@ -25,9 +25,9 @@ Use before tagging `v0.1.0` or any public launch.
 
 - [ ] Human content review of all collections and sign-off in `docs/content-review.md`.
 - [ ] Verified poetry edition references and reuse terms; real provenance for generated excerpts if they replace drafts.
-- [ ] Maintainer chooses an open-source license and adds a `LICENSE` file.
-- [ ] Deploy static build and verify deep links on the real host.
-- [ ] Deploy multiplayer server with production `ALLOWED_ORIGINS` and HTTPS; set `VITE_SERVER_URL` and rebuild.
+- [ ] Review the custom `MITNC-1.0` license and all third-party/content terms before public release.
+- [ ] Configure GitHub Pages to use GitHub Actions, merge to `master`, and verify the resulting deployment at the production URL.
+- [ ] Deploy multiplayer server with production `ALLOWED_ORIGINS` and HTTPS; set `VITE_SERVER_URL` and rebuild to enable online rooms.
 - [ ] Set `VITE_PUBLIC_APP_URL` to the production URL and verify share/challenge links and cards.
 - [ ] Test on at least one real phone (iOS Safari and Android Chrome).
 - [ ] Run Firefox and WebKit Playwright projects.
@@ -35,3 +35,5 @@ Use before tagging `v0.1.0` or any public launch.
 - [ ] Review dependency audit and plan upgrades for react-router-dom, zod, and build/test tooling.
 - [ ] Record a short demo and write release notes.
 - [ ] Do not enable research collection until consent, retention, and deletion procedures are approved.
+
+Workflow configuration and a successful local Pages build do not mean the live site has been deployed or verified.

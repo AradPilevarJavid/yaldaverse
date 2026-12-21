@@ -17,7 +17,7 @@ import { POETRY_ROUND_CHOICES, type ShareCardProps } from "@yaldaverse/shared";
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
-import { appBaseUrl } from "../lib/clipboard";
+import { appBaseUrl, appRouteUrl } from "../lib/clipboard";
 import { ShareCardModal } from "../components/ShareCardModal";
 
 type ChallengeNotice =
@@ -87,7 +87,7 @@ export function PoetryPage() {
     try {
       const pairIds = state.rounds.map((round) => round.id.replace(/^poetry:/, ""));
       const encoded = encodePoetryChallenge({ pairIds, roundCount: state.rounds.length });
-      return `${appBaseUrl()}/poetry?c=${encoded}`;
+      return appRouteUrl("poetry", `c=${encoded}`);
     } catch {
       return undefined;
     }
@@ -350,7 +350,7 @@ export function PoetryPage() {
           open={shareOpen}
           onClose={() => setShareOpen(false)}
           card={shareCard}
-          shareUrl={`${appBaseUrl()}/poetry`}
+          shareUrl={appRouteUrl("poetry")}
           challengeUrl={challengeUrl}
           challengeLabel={t.poetry.shareChallenge}
         />

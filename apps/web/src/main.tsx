@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, HashRouter } from "react-router-dom";
 import "@fontsource/vazirmatn/400.css";
 import "@fontsource/vazirmatn/500.css";
 import "@fontsource/vazirmatn/700.css";
@@ -17,13 +17,15 @@ if (!rootElement) {
   throw new Error("Root element was not found.");
 }
 
+const Router = import.meta.env.BASE_URL === "/" ? BrowserRouter : HashRouter;
+
 createRoot(rootElement).render(
   <StrictMode>
     <ErrorBoundary>
       <LocaleProvider>
-        <BrowserRouter>
+        <Router>
           <App />
-        </BrowserRouter>
+        </Router>
       </LocaleProvider>
     </ErrorBoundary>
   </StrictMode>,
@@ -31,8 +33,8 @@ createRoot(rootElement).render(
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // Offline support is optional; the app still works online.
-    });
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
+      .catch((error: unknown) => console.error("Yaldaverse service worker registration failed", error));
   });
 }

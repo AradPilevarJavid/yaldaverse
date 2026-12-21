@@ -41,4 +41,4 @@ Shared package contracts (`packages/shared`, `packages/content` schemas) affect 
 
 ## Licensing
 
-The repository is currently `UNLICENSED`. No license file exists. Contributors should not add a license or change the declared license without the maintainer's decision.
+The repository includes a custom MIT + No Claude License in `LICENSE` and declares `LicenseRef-MITNC-1.0` in package metadata. It is not the standard MIT license. Do not modify its terms or the declared identifier without the maintainer's decision; content and third-party assets may have separate terms.

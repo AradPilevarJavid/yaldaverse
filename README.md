@@ -1,13 +1,13 @@
 # Yaldaverse · یلداورس
 
 > One night. Endless memories.
-> An open-source, Persian-first digital gathering for Shab-e Yalda.
+> A Persian-first digital gathering for Shab-e Yalda.
 
 Yaldaverse brings the atmosphere of a Yalda gathering to the web: short party games, Persian poetry, a playful personality quiz, Fal-e Hafez, and shareable result cards. It works without an account, without an AI service, and offline after the first visit. An optional multiplayer server adds live rooms.
 
 - **Maintainer:** [Arad Pilevar Javid](https://github.com/AradPilevarJavid)
 - **Repository:** <https://github.com/AradPilevarJavid/yaldaverse>
-- **License:** none selected yet (`UNLICENSED`). See [Licensing](#licensing).
+- **License:** custom MIT + No Claude License (`MITNC-1.0`); see [LICENSE](LICENSE) for its scope and exclusions.
 
 ## Status
 
@@ -25,7 +25,7 @@ Version `0.1.0`. The features listed below are implemented and tested.
 | Hafez or AI? (standalone) | `/poetry` | 5 or 10 rounds, reveal with explanation and source, friend challenges | ✓ |
 | Your Yalda Persona | `/persona` | 8 questions, 6 personas, deterministic result, share and challenge | ✓ |
 | Fal-e Hafez | `/fal` | Virtual book, 15 attributed poems with reflective readings, persists on refresh | ✓ |
-| Online room (optional) | `/online` | Room codes, invite links, host authority, reconnects, rematch | ✓ |
+| Online room (optional) | `/online` | Room codes, invite links, host authority, reconnects, rematch; hidden until a server URL is configured | ✓ |
 | Yalda culture | `/culture` | Culture page with attribution notes | ✓ |
 | About, privacy, research preview | `/about`, `/privacy`, `/research` | Credits, data practices, synthetic research dashboard | ✓ |
 
@@ -113,6 +113,7 @@ Current results from this repository:
 - **Coverage (`npm run test:coverage`):** overall 93.4% statements / 82.98% branches; game engine 94.65% statements / 84.53% branches; content schemas 89.76% / 88.63%; server 87.2% / 77.32%.
 - **End-to-end tests:** 24 Playwright tests pass on desktop Chromium and mobile-emulated Chromium. On this machine they ran through the installed Microsoft Edge channel because the Playwright browser download was blocked. CI uses the standard Playwright Chromium build.
 - **Not run:** Firefox, WebKit, real physical devices, Lighthouse, and axe-core.
+- GitHub Pages production-path regressions run separately against the `/yaldaverse/` production preview in the deploy workflow.
 
 Details and scenarios: [docs/testing.md](docs/testing.md).
 
@@ -121,14 +122,17 @@ Details and scenarios: [docs/testing.md](docs/testing.md).
 ### Static-first (recommended)
 
 ```bash
+VITE_BASE_PATH=/yaldaverse/ \
+VITE_PUBLIC_APP_URL=https://aradpilevarjavid.github.io/yaldaverse \
 npm run build
-# upload apps/web/dist to any static host
+# upload apps/web/dist to GitHub Pages
 ```
 
-- `vercel.json` adds SPA rewrites and cache headers for Vercel.
-- `apps/web/public/_redirects` adds the SPA fallback for Netlify or Cloudflare Pages.
-- Configure `VITE_PUBLIC_APP_URL` before building so share links and cards use your public URL.
-- Deep links need SPA rewrites to `/index.html`; the service worker falls back to the cached shell when offline.
+- The GitHub Pages workflow builds `apps/web/dist` under `/yaldaverse/`, runs production-path regression tests, then deploys the verified artifact from `master`.
+- Subdirectory builds use hash routes (for example `/#/party`) so direct links and refreshes do not need host rewrites. Root builds retain BrowserRouter for Vercel and local compatibility.
+- `VITE_PUBLIC_APP_URL` supplies absolute challenge/share links and canonical/social metadata. `VITE_SERVER_URL` is empty for the static production release, so online-room entry points are hidden and direct visits explain that online play is not configured.
+- The service worker registers and caches only within the configured base path. GitHub Pages does not support custom response headers or SPA rewrites; the app does not claim otherwise.
+- `vercel.json` and `apps/web/public/_redirects` remain available for other deployment targets.
 
 ### Multiplayer-enabled
 
@@ -162,12 +166,12 @@ All content lives in `packages/content/src/fixtures/` and is validated by Zod sc
 - The content collection has not been reviewed by a human specialist.
 - Offline play cannot hide answers from a determined user.
 - The multiplayer server holds rooms in memory and cannot scale horizontally as-is.
-- No open-source license has been chosen by the maintainer yet. Do not assume reuse rights for code, poetry selections, translations, or generated excerpts.
+- The repository includes a custom MIT + No Claude License (`MITNC-1.0`) in [LICENSE](LICENSE). Read its exclusions and the separate terms/provenance of content and third-party assets before reuse.
 - Automated accessibility checks (axe-core) and Lighthouse scores were not run in this environment.
 
 ## Licensing
 
-The repository declares `UNLICENSED` and contains no `LICENSE` file. Choosing a code license is a maintainer decision. Third-party terms still apply:
+The repository declares `LicenseRef-MITNC-1.0` and includes its custom license in [LICENSE](LICENSE). It is not the standard MIT license; read the actual terms. Third-party terms still apply:
 
 - **Vazirmatn font** (`@fontsource/vazirmatn`) is bundled locally under the SIL Open Font License 1.1.
 - **Hafez poems** are public-domain historical works, but each recorded source edition still needs verification before launch.

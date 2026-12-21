@@ -1,0 +1,88 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/PULL_REQUEST_TEMPLATE/**"
+      - ".github/agents/**"
+      - ".github/instructions/**"
+      - ".github/copilot-instructions.md"
+      - "AGENTS.md"
+      - "AGENTS.override.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify source commit
+    uses: ./.github/workflows/verify.yml
+    permissions:
+      contents: read
+
+  build:
+    name: Build and test Pages artifact
+    needs: verify
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build for GitHub Pages
+        run: npm run build
+        env:
+          VITE_BASE_PATH: /yaldaverse/
+          VITE_PUBLIC_APP_URL: https://aradpilevarjavid.github.io/yaldaverse
+          VITE_SERVER_URL: ""
+      - run: npx playwright install --with-deps chromium
+      - name: Test production build under the Pages base path
+        run: npx playwright test tests/e2e/github-pages.spec.ts
+        env:
+          PLAYWRIGHT_GITHUB_PAGES: "true"
+          PLAYWRIGHT_PREVIEW_PORT: "4174"
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: apps/web/dist
+      - name: Upload Pages regression failure reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: github-pages-failure-reports
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
+  deploy:
+    name: Deploy verified artifact
+    needs: build
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

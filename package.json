@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Yaldaverse — an open-source, Persian-first digital gathering for Shab-e Yalda.",
-  "license": "UNLICENSED",
+  "description": "Yaldaverse — a Persian-first digital gathering for Shab-e Yalda.",
+  "license": "LicenseRef-MITNC-1.0",
   "workspaces": [
     "apps/*",
     "packages/*"

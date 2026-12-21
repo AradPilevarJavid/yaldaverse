@@ -1,55 +1,50 @@
-/*
- * Yaldaverse service worker.
- * - Navigations use network-first so new deployments are picked up quickly.
- * - Hashed build assets use cache-first because their names change on each build.
- * - On install it precaches the shell and every chunk listed in the Vite manifest.
- * - Old caches are removed on activate.
- */
-const CACHE_VERSION = "yaldaverse-v2";
+const CACHE_VERSION = "yaldaverse-v3";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
-const SHELL_URLS = [
-  "/",
-  "/index.html",
-  "/manifest.webmanifest",
-  "/icon.svg",
-  "/icon-maskable.svg",
-  "/robots.txt",
-  "/sitemap.xml",
+const SCOPE_URL = new URL(self.registration.scope);
+const SCOPE_PATH = SCOPE_URL.pathname;
+const APP_SHELL_URLS = [
+  "./",
+  "index.html",
+  "manifest.webmanifest",
+  "icon.svg",
+  "icon-maskable.svg",
+  "robots.txt",
+  "sitemap.xml",
 ];
-const MANIFEST_URL = "/manifest.json";
+const APP_SHELL_PATHS = new Set(
+  APP_SHELL_URLS.map((path) => new URL(path, SCOPE_URL).pathname),
+);
+const MANIFEST_URL = new URL("manifest.json", SCOPE_URL);
+
+function scopedUrl(path) {
+  return new URL(path, SCOPE_URL).href;
+}
 
 async function buildAssetUrls() {
-  try {
-    const response = await fetch(MANIFEST_URL, { cache: "no-store" });
-    if (!response.ok) return [];
-    const manifest = await response.json();
-    const files = new Set();
-    const visit = (key) => {
-      const entry = manifest[key];
-      if (!entry) return;
-      if (entry.file) files.add(`/${entry.file}`);
-      for (const css of entry.css || []) files.add(`/${css}`);
-      for (const imported of entry.imports || []) visit(imported);
-    };
-    for (const key of Object.keys(manifest)) visit(key);
-    return [...files];
-  } catch {
-    // Without a manifest the app still works online; the shell is cached below.
-    return [];
+  const response = await fetch(MANIFEST_URL, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(`Unable to load Vite asset manifest: ${response.status}`);
   }
+
+  const manifest = await response.json();
+  const files = new Set();
+  for (const entry of Object.values(manifest)) {
+    if (entry.file) files.add(scopedUrl(entry.file));
+    for (const asset of [...(entry.css || []), ...(entry.assets || [])]) {
+      files.add(scopedUrl(asset));
+    }
+  }
+  return [...files];
 }
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const shell = await caches.open(SHELL_CACHE);
-      await Promise.all(
-        SHELL_URLS.map((url) => shell.add(url).catch(() => undefined)),
-      );
+      await shell.addAll(APP_SHELL_URLS.map(scopedUrl));
       const assets = await caches.open(ASSET_CACHE);
-      const urls = await buildAssetUrls();
-      await Promise.all(urls.map((url) => assets.add(url).catch(() => undefined)));
+      await assets.addAll(await buildAssetUrls());
       await self.skipWaiting();
     })(),
   );
@@ -62,7 +57,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith("yaldaverse-") && !key.startsWith(CACHE_VERSION))
+            .filter((key) => key.startsWith("yaldaverse-") && !key.startsWith(`${CACHE_VERSION}-`))
             .map((key) => caches.delete(key)),
         ),
       )
@@ -74,69 +69,58 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  // Never cache online multiplayer traffic or the worker itself.
-  if (url.pathname.startsWith("/socket.io") || url.pathname === "/sw.js") return;
+  if (url.origin !== SCOPE_URL.origin || !url.pathname.startsWith(SCOPE_PATH)) return;
+
+  const workerUrl = scopedUrl("sw.js");
+  const multiplayerPath = scopedUrl("socket.io").replace(SCOPE_URL.origin, "");
+  if (url.href === workerUrl || url.pathname.startsWith(multiplayerPath)) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
-        .then((response) => {
+        .then(async (response) => {
           if (response.ok) {
-            const copy = response.clone();
-            caches
-              .open(SHELL_CACHE)
-              .then((cache) => cache.put("/index.html", copy))
-              .catch(() => undefined);
+            const shell = await caches.open(SHELL_CACHE);
+            await shell.put(scopedUrl("index.html"), response.clone());
           }
           return response;
         })
-        .catch(() =>
-          caches
-            .match("/index.html")
-            .then((cached) => cached ?? caches.match("/"))
-            .then((cached) => cached ?? Response.error()),
-        ),
+        .catch(async () => {
+          const shell = await caches.open(SHELL_CACHE);
+          return (await shell.match(scopedUrl("index.html"))) ?? Response.error();
+        }),
     );
     return;
   }
 
-  if (url.pathname.startsWith("/assets/")) {
+  if (url.pathname.startsWith(scopedUrl("assets/").replace(SCOPE_URL.origin, ""))) {
     event.respondWith(
       (async () => {
-        const cache = await caches.open(ASSET_CACHE);
-        const cached = await cache.match(url.pathname);
+        const assets = await caches.open(ASSET_CACHE);
+        const cached = await assets.match(request);
         if (cached) return cached;
-        try {
-          const response = await fetch(request);
-          if (response.ok) {
-            cache.put(url.pathname, response.clone()).catch(() => undefined);
-          }
-          return response;
-        } catch {
-          const shell = await caches.open(SHELL_CACHE);
-          const fallback = await shell.match(url.pathname);
-          if (fallback) return fallback;
-          return Response.error();
-        }
+        const response = await fetch(request);
+        if (response.ok) await assets.put(request, response.clone());
+        return response;
       })(),
     );
     return;
   }
 
-  // Other same-origin static files: network-first with cache fallback.
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches
-            .open(SHELL_CACHE)
-            .then((cache) => cache.put(request, copy))
-            .catch(() => undefined);
-        }
-        return response;
-      })
-      .catch(() => caches.match(request).then((cached) => cached ?? Response.error())),
-  );
+  if (APP_SHELL_PATHS.has(url.pathname)) {
+    event.respondWith(
+      fetch(request)
+        .then(async (response) => {
+          if (response.ok) {
+            const shell = await caches.open(SHELL_CACHE);
+            await shell.put(request, response.clone());
+          }
+          return response;
+        })
+        .catch(async () => {
+          const shell = await caches.open(SHELL_CACHE);
+          return (await shell.match(request)) ?? Response.error();
+        }),
+    );
+  }
 });

@@ -63,7 +63,6 @@ export const PARTY_ROUND_CHOICES = [3, 5, 10] as const;
 export const POETRY_ROUND_CHOICES = [5, 10] as const;
 export const PARTY_TIMER_CHOICES = [0, 30, 60] as const;
 export const MAX_TEAM_NAME_LENGTH = 24;
-export const APP_URL_FALLBACK = "https://yaldaverse.vercel.app";
 export const SESSION_SCHEMA_VERSION = 1 as const;
 
 /** Which party categories the host can choose. "all" is mixed mode. */

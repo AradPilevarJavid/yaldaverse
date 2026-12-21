@@ -37,7 +37,7 @@ import {
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
-import { appBaseUrl } from "../lib/clipboard";
+import { appBaseUrl, appRouteUrl } from "../lib/clipboard";
 import { ShareCardModal } from "../components/ShareCardModal";
 
 type CategoryKey = "modeAll" | "modeRiddle" | "modeTrivia" | "modePoetry" | "modeWord" | "modeCharades" | "modeEmoji";
@@ -641,7 +641,7 @@ export function PartyPage() {
           open={shareOpen}
           onClose={() => setShareOpen(false)}
           card={shareCard}
-          shareUrl={`${appBaseUrl()}/party`}
+          shareUrl={appRouteUrl("party")}
           anonymize={{ enabled: anonymize, onToggle: () => setAnonymize((value) => !value) }}
         />
       )}

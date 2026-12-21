@@ -4,6 +4,7 @@ import { validatePartyState, validatePoetryState } from "@yaldaverse/game-engine
 import { useLocale } from "../locale";
 import { readEnvelope, STORAGE_KEYS } from "../lib/storage";
 import { validateFalSession, validatePersonaSession } from "../lib/validators";
+import { isOnlineAvailable } from "../lib/online";
 
 type Activity = {
   key: "party" | "poetry" | "persona" | "fal";
@@ -146,16 +147,18 @@ export function HomePage() {
       </section>
 
       <section className="duo-grid home__section">
-        <article className="feature-panel feature-panel--online">
-          <span className="feature-panel__emblem" aria-hidden="true">
-            🌐
-          </span>
-          <h2>{t.home.onlineTitle}</h2>
-          <p>{t.home.onlineDescription}</p>
-          <Link className="button-secondary" to="/online">
-            {t.home.onlineOpen}
-          </Link>
-        </article>
+        {isOnlineAvailable() && (
+          <article className="feature-panel feature-panel--online">
+            <span className="feature-panel__emblem" aria-hidden="true">
+              🌐
+            </span>
+            <h2>{t.home.onlineTitle}</h2>
+            <p>{t.home.onlineDescription}</p>
+            <Link className="button-secondary" to="/online">
+              {t.home.onlineOpen}
+            </Link>
+          </article>
+        )}
         <article className="feature-panel feature-panel--culture">
           <span className="feature-panel__emblem" aria-hidden="true">
             🪞

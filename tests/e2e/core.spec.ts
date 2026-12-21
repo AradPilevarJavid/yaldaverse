@@ -98,6 +98,8 @@ test.describe("shell, navigation, resilience", () => {
       return Boolean(registration.active);
     });
     expect(ready).toBe(true);
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
     await context.setOffline(true);
     await page.reload();
     await expect(page.locator("h1")).toContainText("یلدا");

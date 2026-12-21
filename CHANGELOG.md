@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- GitHub Pages deployment from `master`, base-path-aware production routing, URL metadata, and production-path PWA regression coverage.
+- Shared verification workflow and change detection that avoids expensive checks for documentation-only and agent-configuration-only changes.
+
+### Changed
+
+- Deployment documentation now distinguishes configured automation from an actually verified live deployment.
+- Package metadata and contributor/release documentation now refer to the existing custom `MITNC-1.0` license without changing its text.
+
 ## [0.1.0] — 2026-12-21
 
 Initial complete implementation of Yaldaverse. Content remains versioned `1.0.0-draft` pending human review.
@@ -31,6 +43,6 @@ Initial complete implementation of Yaldaverse. Content remains versioned `1.0.0-
 ### Known limitations
 
 - Content requires human review; draft AI provenance placeholders remain.
-- No open-source license has been selected.
+- The repository includes the custom MIT + No Claude License in `LICENSE`; it is not the standard MIT license.
 - Rooms are in memory; no horizontal scaling support.
 - Dependency audit has 9 advisories, mostly in dev tooling; fixes need major upgrades.
