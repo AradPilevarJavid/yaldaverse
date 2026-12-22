@@ -16,7 +16,7 @@ describe("fixture content targets", () => {
     expect(emojiRiddles.length).toBeGreaterThanOrEqual(20);
     expect(wordPrompts.length).toBeGreaterThanOrEqual(40);
     expect(charadePrompts.length).toBeGreaterThanOrEqual(40);
-    expect(falPoems.length).toBeGreaterThanOrEqual(15);
+    expect(falPoems).toHaveLength(495);
     expect(personas).toHaveLength(6);
     expect(personaQuestions.length).toBeGreaterThanOrEqual(8);
     expect(personaQuestions.length).toBeLessThanOrEqual(10);
@@ -111,8 +111,10 @@ describe("fixture content integrity", () => {
       expect(poem.reuseNotes.length).toBeGreaterThan(0);
       expect(poem.interpretationFa.length).toBeGreaterThan(0);
       expect(poem.interpretationEn.length).toBeGreaterThan(0);
-      expect(poem.text.split("\n").length).toBeGreaterThanOrEqual(2);
+      expect(poem.text.split("\n").length).toBeGreaterThanOrEqual(4);
+      expect(poem.interpretationStatus).toBe("ai-generated-unreviewed");
     }
+    expect(falPoems.map((poem) => poem.ghazalNumber)).toEqual(Array.from({ length: 495 }, (_, i) => i + 1));
   });
 
   it("gives every persona full bilingual details", () => {

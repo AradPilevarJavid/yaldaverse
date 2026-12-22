@@ -17,6 +17,7 @@
     "preview": "npm run preview -w @yaldaverse/web",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "import:hafez": "tsx scripts/import-hafez.ts",
     "validate:content": "tsx scripts/validate-content.ts",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

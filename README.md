@@ -29,7 +29,7 @@ Version `0.1.0`. The features listed below are implemented and tested.
 | Shared-device Party Room | `/party` | Riddles, trivia, Hafez or AI, Guess the Word, Charades, Emoji Riddles | ✓ |
 | Hafez or AI? (standalone) | `/poetry` | 5 or 10 rounds, reveal with explanation and source, friend challenges | ✓ |
 | Your Yalda Persona | `/persona` | 8 questions, 6 personas, deterministic result, share and challenge | ✓ |
-| Fal-e Hafez | `/fal` | Virtual book, 15 attributed poems with reflective readings, persists on refresh | ✓ |
+| Fal-e Hafez | `/fal` | Virtual book, 495 complete Ganjoor ghazals, bilingual draft reflections and persistent draw history | ✓ |
 | Online room (optional) | `/online` | Room codes, invite links, host authority, reconnects, rematch; hidden until a server URL is configured | ✓ |
 | Yalda culture | `/culture` | Culture page with attribution notes | ✓ |
 | About, privacy, research preview | `/about`, `/privacy`, `/research` | Credits, data practices, synthetic research dashboard | ✓ |
@@ -108,7 +108,7 @@ More detail: [docs/architecture.md](docs/architecture.md), [docs/game-engine.md]
 - **Timers:** optional and based on explicit deadlines (`turnDeadline`). The engine accepts the current time as an argument, so tests are deterministic. A late answer is recorded as expired with zero points.
 - **Hafez or AI:** each round shows two Persian excerpts. Answer positions use independent random coin flips (with all-same sessions rerolled), so there is no fixed number of authentic poems in each position. Provenance is revealed only after answering. Offline clients contain answer data; the standalone game is not cheat-proof.
 - **Persona:** each answer adds integer weights to personas. The persona with the most points wins; ties go to the persona listed first in the quiz definition. All six personas are reachable (tested).
-- **Fal-e Hafez:** selects a poem with a seed. A new reading avoids repeating the previous poem when possible.
+- **Fal-e Hafez:** draws from all 495 Ganjoor ghazals without replacement until the collection is exhausted. Bilingual AI-authored thematic reflections are marked unreviewed. See [Fal dataset and provenance](docs/fal-hafez.md).
 
 ## Testing
 
@@ -156,7 +156,7 @@ All content lives in `packages/content/src/fixtures/` and is validated by Zod sc
 
 ## Privacy
 
-- Game state is saved in `sessionStorage`; the Fal result and language preference are saved in `localStorage`.
+- Game state is saved in `sessionStorage`; the Fal result, draw history, and language preference are saved in `localStorage`.
 - No accounts, analytics, or advertising trackers exist.
 - Multiplayer data lives in server memory and expires after two idle hours.
 - Fal intentions are never typed or sent.
@@ -174,6 +174,7 @@ All content lives in `packages/content/src/fixtures/` and is validated by Zod sc
 
 The repository is licensed under the custom [MIT + No Claude License (`MITNC-1.0`)](LICENSE), declared as `LicenseRef-MITNC-1.0` in package metadata. It is not the standard MIT license; read the actual terms. Third-party terms still apply:
 
+- **Ganjoor Hafez dataset** is distributed separately under CC BY-NC-SA 4.0. See [dataset attribution and license](docs/fal-hafez.md).
 - **Vazirmatn font** (`@fontsource/vazirmatn`) is bundled locally under the SIL Open Font License 1.1.
 - **Hafez poems** are public-domain historical works, but some recorded source editions still need verification before their attributions can be considered final.
 - **Generated excerpts** and **original copy** need maintainer review before redistribution claims.

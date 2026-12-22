@@ -1010,6 +1010,10 @@ input::placeholder {
   color: #401727;
   font-size: clamp(1.3rem, 4vw, 1.7rem);
 }
+.fal-result .fal-attribution a {
+  color: inherit;
+  text-decoration: underline;
+}
 .fal-result .fal-attribution .reveal-label, .fal-result .fal-attribution .source-text {
   color: #633630;
 }

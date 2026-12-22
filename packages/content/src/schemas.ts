@@ -177,38 +177,47 @@ export const poetryDatasetSchema = z
   });
 
 export const falPoemSchema = z.object({
-  id: z.string().trim().min(1),
+  id: z.string().regex(/^ganjoor-\d+$/),
+  ganjoorId: z.number().int().positive(),
+  ghazalNumber: z.number().int().positive(),
   poet: z.literal("Hafez"),
-  text: z.string().trim().min(1),
+  text: z.string().min(1).refine((text) => {
+    const lines = text.split("\n");
+    return lines.length >= 4 && lines.length % 2 === 0 && lines.every((line) => line.trim().length > 0);
+  }, "A ghazal must contain complete couplets."),
   sourceTitle: z.string().trim().min(1),
   sourceReference: z.string().trim().min(1),
+  sourceUrl: z.string().url(),
   reuseNotes: z.string().trim().min(1),
   interpretationFa: z.string().trim().min(1),
   interpretationEn: z.string().trim().min(1),
+  interpretationStatus: z.literal("ai-generated-unreviewed"),
   contentVersion: contentVersionSchema,
-});
+}).refine((poem) => poem.id === `ganjoor-${poem.ganjoorId}` &&
+  poem.sourceUrl === `https://ganjoor.net/hafez/ghazal/sh${poem.ghazalNumber}`, "Invalid Ganjoor identity or source URL.");
 
 export const falDatasetSchema = z
   .object({
     contentVersion: contentVersionSchema,
+    provenance: z.object({
+      repository: z.literal("https://github.com/ganjoor/ganjoor-data"),
+      revision: z.string().regex(/^[a-f0-9]{40}$/),
+      inputSha256: z.string().regex(/^[a-f0-9]{64}$/),
+      license: z.literal("CC-BY-NC-SA-4.0"),
+      attribution: z.literal("Ganjoor (گنجور)"),
+    }),
     poems: z.array(falPoemSchema).min(1),
   })
   .superRefine((dataset, ctx) => {
-    const ids = dataset.poems.map((poem) => poem.id);
-    if (new Set(ids).size !== ids.length) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["poems"],
-        message: "Poem IDs must be unique.",
-      });
-    }
-    const texts = dataset.poems.map((poem) => normalizeText(poem.text));
-    if (new Set(texts).size !== texts.length) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["poems"],
-        message: "Fal poems must be unique.",
-      });
+    const poems = dataset.poems;
+    for (const [name, values] of [
+      ["IDs", poems.map((poem) => poem.id)],
+      ["numbers", poems.map((poem) => poem.ghazalNumber)],
+      ["texts", poems.map((poem) => normalizeText(poem.text))],
+    ] as const) {
+      if (new Set<string | number>(values).size !== values.length) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["poems"], message: `Poem ${name} must be unique.` });
+      }
     }
   });
 

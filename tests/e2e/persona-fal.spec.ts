@@ -103,6 +103,51 @@ test.describe("share cards", () => {
   });
 });
 
+test("Fal restores legacy readings and persists a complete no-repeat cycle", async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/fal");
+  await page.evaluate(() => localStorage.setItem("yaldaverse.fal.state", JSON.stringify({
+    v: 1, activity: "fal", contentVersion: "1.0.0-draft", savedAt: Date.now(),
+    state: { poemId: "fal-wine-and-love", previousId: "fal-yusuf-hope" },
+  })));
+  await page.reload();
+  const poem = page.getByTestId("fal-poem-text");
+  await expect(poem).toBeVisible();
+  expect((await poem.textContent())?.split("\n").length).toBe(14);
+  await expect(page.getByTestId("fal-source").locator("a").first()).toHaveAttribute("href", "https://ganjoor.net/hafez/ghazal/sh1");
+  await switchToEnglish(page);
+  await expect(page.getByText("AI-generated thematic reflection · human review pending.")).toBeVisible();
+
+  const history = await page.evaluate(() => {
+    const envelope = JSON.parse(localStorage.getItem("yaldaverse.fal.state")!);
+    const history = Array.from({ length: 494 }, (_, i) => `ganjoor-${2130 + i}`);
+    envelope.state = { poemId: history.at(-1), history };
+    localStorage.setItem("yaldaverse.fal.state", JSON.stringify(envelope));
+    return history;
+  });
+  await page.reload();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await page.getByTestId("fal-another").click();
+  await page.getByTestId("fal-intention").click();
+  await page.getByTestId("fal-open").click();
+  await expect(page.getByTestId("fal-source").locator("a").first()).toHaveAttribute("href", "https://ganjoor.net/hafez/ghazal/sh495");
+  await page.reload();
+  await expect(poem).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("yaldaverse.fal.state")!).state);
+  expect(saved.history).toEqual([...history, "ganjoor-2624"]);
+  await page.getByTestId("fal-another").click();
+  await page.getByTestId("fal-intention").click();
+  await page.getByTestId("fal-open").click();
+  await expect(poem).toBeVisible();
+  const restarted = await page.evaluate(() => JSON.parse(localStorage.getItem("yaldaverse.fal.state")!).state);
+  expect(restarted.history).toEqual([restarted.poemId]);
+  expect(restarted.poemId).not.toBe("ganjoor-2624");
+  await context.setOffline(false);
+});
+
 test.describe("Fal-e Hafez reading stability", () => {
   test("opening hides the previous poem and language switching keeps the same reading", async ({
     page,

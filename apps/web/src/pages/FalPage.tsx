@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { falPoems } from "@yaldaverse/content";
-import { selectFalPoem } from "@yaldaverse/game-engine";
+import { falDataset, falPoems } from "@yaldaverse/content";
+import { drawFalPoem } from "@yaldaverse/game-engine";
 import type { ShareCardProps } from "@yaldaverse/shared";
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
 import { trackAnalyticsEvent } from "../lib/analytics";
 import { appBaseUrl, appRouteUrl } from "../lib/clipboard";
-import { validateFalSession } from "../lib/validators";
+import { migrateFalSession, validateFalSession } from "../lib/validators";
 import { ShareCardModal } from "../components/ShareCardModal";
 
 type Step = "intention" | "book" | "opening" | "reveal";
@@ -24,6 +24,7 @@ export function FalPage() {
     "fal",
     validateFalSession,
     "local",
+    migrateFalSession,
   );
   const [step, setStep] = useState<Step>(state ? "reveal" : "intention");
   const [shareOpen, setShareOpen] = useState(false);
@@ -49,12 +50,11 @@ export function FalPage() {
     if (timerRef.current !== null) return;
     setStep("opening");
     const delay = prefersReducedMotion() ? 50 : 850;
-    const previousPoemId = state?.poemId ?? null;
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       const seed = Math.floor(Math.random() * 1_000_000_000);
-      const selected = selectFalPoem(falPoems, seed, previousPoemId);
-      setState({ poemId: selected.id, previousId: previousPoemId });
+      const draw = drawFalPoem(falPoems, seed, state?.history ?? []);
+      setState({ poemId: draw.poem.id, history: draw.history });
       setStep("reveal");
       trackAnalyticsEvent({
         event: "fal_hafez_drawn",
@@ -63,7 +63,7 @@ export function FalPage() {
         language: locale,
       });
     }, delay);
-  }, [locale, setState, state?.poemId]);
+  }, [locale, setState, state]);
 
   const anotherReading = useCallback(() => {
     clearPendingTimer();
@@ -79,11 +79,13 @@ export function FalPage() {
       result: firstLine ?? poem.text,
       subtitle: secondLine,
       details: [locale === "fa" ? poem.interpretationFa : poem.interpretationEn],
+      sourceCredit: `Ganjoor · ${poem.sourceUrl} · CC BY-NC-SA 4.0`,
+      contentNotice: t.fal.draftNotice,
       emblem: "🕯️",
       locale,
       appUrl: appBaseUrl(),
     };
-  }, [locale, poem, t.fal.shareTitle]);
+  }, [locale, poem, t.fal.shareTitle, t.fal.draftNotice]);
 
   if (step === "intention" || step === "book") {
     return (
@@ -181,7 +183,9 @@ export function FalPage() {
         <div className="fal-attribution">
           <p className="reveal-label">{t.fal.sourceLabel}</p>
           <p className="source-text" data-testid="fal-source">
-            {poem.sourceTitle} — {poem.sourceReference}
+            <a href={poem.sourceUrl} target="_blank" rel="noreferrer">{poem.sourceTitle} — {poem.sourceReference}</a>
+            <br />
+            <a href={falDataset.provenance.repository} target="_blank" rel="noreferrer">{falDataset.provenance.attribution}</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a>
           </p>
         </div>
       </div>

@@ -218,9 +218,13 @@ describe("poetry dataset schema", () => {
 
 describe("fal dataset schema", () => {
   const validPoem = {
-    id: "fal-1",
+    id: "ganjoor-2130",
+    ganjoorId: 2130,
+    ghazalNumber: 1,
+    sourceUrl: "https://ganjoor.net/hafez/ghazal/sh1",
+    interpretationStatus: "ai-generated-unreviewed",
     poet: "Hafez" as const,
-    text: "الا یا ایها الساقی ادر کاسا و ناولها",
+    text: "الا یا ایها الساقی ادر کاسا و ناولها\nکه عشق آسان نمود اول ولی افتاد مشکل‌ها\nبه بوی نافه‌ای کاخر صبا زان طره بگشاید\nز تاب جعد مشکینش چه خون افتاد در دل‌ها",
     sourceTitle: "Divan-e Hafez",
     sourceReference: "Ghazal 1",
     reuseNotes: "Public domain poem; edition pending verification.",
@@ -229,9 +233,17 @@ describe("fal dataset schema", () => {
     contentVersion: "1.0.0",
   };
 
+  const provenance = {
+    repository: "https://github.com/ganjoor/ganjoor-data",
+    revision: "f912d73a1acbf646a8638fffe21c9bbc75806102",
+    inputSha256: "d22474c921ceca533e639846334344687af40f85746e431347d540f0bc48d437",
+    license: "CC-BY-NC-SA-4.0",
+    attribution: "Ganjoor (گنجور)",
+  };
+
   it("accepts a valid poem", () => {
     expect(
-      falDatasetSchema.safeParse({ contentVersion: "1.0.0", poems: [validPoem] }).success,
+      falDatasetSchema.safeParse({ contentVersion: "1.0.0", provenance, poems: [validPoem] }).success,
     ).toBe(true);
   });
 
@@ -239,16 +251,29 @@ describe("fal dataset schema", () => {
     expect(
       falDatasetSchema.safeParse({
         contentVersion: "1.0.0",
+        provenance,
         poems: [{ ...validPoem, text: "" }],
       }).success,
     ).toBe(false);
+  });
+
+  it("rejects incomplete couplets and mismatched Ganjoor identifiers", () => {
+    for (const poem of [
+      { ...validPoem, text: validPoem.text.split("\n").slice(0, 3).join("\n") },
+      { ...validPoem, id: "ganjoor-999" },
+      { ...validPoem, sourceUrl: "https://ganjoor.net/hafez/ghazal/sh2" },
+      { ...validPoem, interpretationStatus: "reviewed" },
+    ]) {
+      expect(falDatasetSchema.safeParse({ contentVersion: "1.0.0", provenance, poems: [poem] }).success).toBe(false);
+    }
   });
 
   it("rejects duplicate poem texts", () => {
     expect(
       falDatasetSchema.safeParse({
         contentVersion: "1.0.0",
-        poems: [validPoem, { ...validPoem, id: "fal-2" }],
+        provenance,
+        poems: [validPoem, { ...validPoem, id: "ganjoor-2131", ganjoorId: 2131, ghazalNumber: 2, sourceUrl: "https://ganjoor.net/hafez/ghazal/sh2" }],
       }).success,
     ).toBe(false);
   });

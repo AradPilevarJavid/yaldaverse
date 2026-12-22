@@ -59,7 +59,7 @@ const targets: [string, number, number][] = [
   ["word prompts", wordPrompts.length, 40],
   ["charades", charadePrompts.length, 40],
   ["emoji riddles", emojiRiddles.length, 20],
-  ["fal poems", falPoems.length, 15],
+  ["fal poems", falPoems.length, 495],
   ["personas", personas.length, 6],
   ["persona questions", personaQuestions.length, 8],
 ];
@@ -122,7 +122,9 @@ for (const pair of poetryDataset.pairs) {
   }
 }
 
-for (const poem of falDataset.poems) {
+check(falPoems.length === 495, "Fal must contain all 495 ghazals from the pinned index");
+for (const [index, poem] of falDataset.poems.entries()) {
+  check(poem.ghazalNumber === index + 1, `${poem.id}: missing or out-of-order ghazal`);
   check(poem.sourceTitle.length > 0 && poem.sourceReference.length > 0, `${poem.id}: missing source`);
   check(poem.reuseNotes.length > 0, `${poem.id}: missing reuse notes`);
   check(poem.text.split("\n").length >= 2, `${poem.id}: poem must keep line breaks`);

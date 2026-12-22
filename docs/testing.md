@@ -56,7 +56,7 @@ In CI, `npx playwright install --with-deps chromium` installs standard Chromium.
 - Persona quiz completes and shows result traits and disclaimer
 - Persona progress survives refresh and answers can be revised
 - Same answers give the same persona after a restart
-- Fal returns a poem with attribution, keeps it after refresh, and avoids immediate repeat
+- Fal returns a complete ghazal with attribution, migrates legacy readings, keeps the result and cycle history after refresh, exhausts and restarts the cycle, and draws offline
 - Portrait (1080×1350) and square (1080×1080) share-card downloads have exact PNG dimensions
 
 `tests/e2e/online.spec.ts`

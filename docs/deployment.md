@@ -22,7 +22,7 @@ Vite's `%BASE_URL%` is used for the HTML entry point and static icons. Fonts, CS
 
 ### PWA and offline behavior
 
-The manifest uses directory-relative `start_url`, `scope`, and icon URLs. The service worker registers at `${BASE_URL}sw.js` with `${BASE_URL}` scope, discovers the Vite build manifest, and precaches generated JS/CSS/assets (including lazy chunks) under that scope. Navigation requests use network-first with the scoped app shell as the offline fallback; assets use cache-first. Versioned Yaldaverse caches are invalidated during activation. Requests outside the registration scope, other origins, the worker itself, and multiplayer socket traffic are not cached.
+The manifest uses directory-relative `start_url`, `scope`, and icon URLs. The service worker registers at `${BASE_URL}sw.js` with `${BASE_URL}` scope, discovers the Vite build manifest, and precaches generated JS/CSS/assets (including lazy chunks) under that scope. Navigation requests use network-first with the scoped app shell as the offline fallback; assets use cache-first. Versioned Yaldaverse caches are invalidated during activation. The complete Fal dataset is bundled in the precached JavaScript assets, with no remote Ganjoor dependency at runtime. Requests outside the registration scope, other origins, the worker itself, and multiplayer socket traffic are not cached.
 
 GitHub Pages does not offer configurable SPA rewrites or custom response headers. This deployment uses hash routing and does not claim that Vercel-style security/cache headers are applied by Pages. Local Vercel and Netlify/Cloudflare configuration remains in `vercel.json` and `apps/web/public/_redirects`.
 

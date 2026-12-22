@@ -197,10 +197,10 @@ export async function renderShareCard(
 
   // Result
   ctx.fillStyle = COLORS.cream;
-  const resultFontSize = format === "portrait" ? 68 : 60;
+  const resultFontSize = props.activity === "fal" ? 48 : format === "portrait" ? 68 : 60;
   ctx.font = `700 ${resultFontSize}px ${FONT_STACK}`;
   const resultLines = wrapText(ctx, props.result, maxTextWidth);
-  y += format === "portrait" ? 70 : 50;
+  y += props.activity === "fal" ? 30 : format === "portrait" ? 70 : 50;
   y = drawCenteredLines(ctx, resultLines, centerX, y, resultFontSize * 1.35, 4);
 
   // Divider
@@ -217,7 +217,7 @@ export async function renderShareCard(
   ctx.rotate(Math.PI / 4);
   ctx.fillRect(-8, -8, 16, 16);
   ctx.restore();
-  y += 64;
+  y += props.activity === "fal" ? 35 : 64;
 
   // Subtitle
   if (props.subtitle) {
@@ -248,7 +248,18 @@ export async function renderShareCard(
   // Footer URL
   const footerY = height - 100;
   ctx.fillStyle = "rgba(201, 163, 92, 0.75)";
-  ctx.fillRect(160, footerY - 62, width - 320, 2);
+  const hasCredit = Boolean(props.sourceCredit || props.contentNotice);
+  ctx.fillRect(160, footerY - (hasCredit ? 105 : 62), width - 320, 2);
+  if (props.contentNotice) {
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = `400 25px ${FONT_STACK}`;
+    ctx.fillText(props.contentNotice, centerX, footerY - 76, maxTextWidth);
+  }
+  if (props.sourceCredit) {
+    ctx.fillStyle = COLORS.goldSoft;
+    ctx.font = `400 24px ${FONT_STACK}`;
+    ctx.fillText(props.sourceCredit, centerX, footerY - 43, maxTextWidth);
+  }
   ctx.fillStyle = COLORS.goldSoft;
   ctx.font = `500 28px ${FONT_STACK}`;
   const url = props.appUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");

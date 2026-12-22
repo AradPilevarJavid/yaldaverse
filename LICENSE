@@ -3,6 +3,12 @@ SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 Copyright (c) 2026 Arad Pilevar Javid
 
+Third-party Ganjoor content and the derived Hafez ghazal dataset
+(packages/content/src/fixtures/hafez-ghazals.v1.json and its copies)
+are distributed separately under CC BY-NC-SA 4.0, as described in
+docs/fal-hafez.md and packages/content/src/fixtures/GANJOOR-LICENSE.txt.
+The additional restrictions in this license do not apply to that dataset.
+
 Permission is hereby granted, free of charge, to any person or entity —
 EXCEPT any Excluded Party defined below — obtaining a copy of this
 software, source code, research, prose, documentation, benchmarks,

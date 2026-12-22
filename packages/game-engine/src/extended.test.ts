@@ -9,6 +9,7 @@ import {
   createRng,
   currentPoetryRound,
   decodeChallenge,
+  drawFalPoem,
   encodePersonaChallenge,
   encodePoetryChallenge,
   expirePartyTurn,
@@ -521,6 +522,22 @@ describe("Fal selection", () => {
         expect(next.id).not.toBe(previous.id);
       }
     }
+  });
+
+  it("draws every ghazal once before restarting the cycle", () => {
+    const collection = Array.from({ length: 495 }, (_, i) => ({ id: `ghazal-${i + 1}` }));
+    let history: string[] = [];
+    for (let seed = 0; seed < collection.length; seed += 1) {
+      const draw = drawFalPoem(collection, seed, history);
+      expect(history).not.toContain(draw.poem.id);
+      history = draw.history;
+    }
+    expect(new Set(history).size).toBe(collection.length);
+    const restarted = drawFalPoem(collection, 42, history);
+    expect(restarted.poem.id).not.toBe(history.at(-1));
+    expect(restarted.history).toEqual([restarted.poem.id]);
+    expect(drawFalPoem(collection, 42, history)).toEqual(restarted);
+    expect(drawFalPoem([{ id: "only" }], 42, ["only"]).history).toEqual(["only"]);
   });
 
   it("falls back to the only poem and rejects an empty list", () => {

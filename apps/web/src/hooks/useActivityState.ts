@@ -22,9 +22,10 @@ export function useActivityState<T>(
   activity: ActivityId,
   validate: (state: unknown) => state is T,
   area: StorageArea = "session",
+  migrate?: (state: unknown) => unknown,
 ): ActivityStateHandle<T> {
   const key = `yaldaverse.${activity}.state`;
-  const [initial] = useState(() => readEnvelope<T>(key, activity, validate, area));
+  const [initial] = useState(() => readEnvelope<T>(key, activity, validate, area, migrate));
   const [value, setValue] = useState<T | null>(initial.state);
   const [recovered, setRecovered] = useState(initial.corrupted);
 

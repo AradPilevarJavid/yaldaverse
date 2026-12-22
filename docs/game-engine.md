@@ -63,7 +63,7 @@ stateDiagram-v2
 
 ## Fal selection
 
-`selectFalPoem(poems, seed, previousId)` shuffles with a seeded PRNG and picks the first poem that differs from `previousId`. It throws on an empty list.
+`drawFalPoem(poems, seed, history)` uses seeded randomness to select an unseen poem and returns the updated cycle history. After all poems have been drawn, the next draw starts a new cycle and avoids an immediate repeat. The underlying `selectFalPoem` primitive still throws on an empty list.
 
 ## Validation
 

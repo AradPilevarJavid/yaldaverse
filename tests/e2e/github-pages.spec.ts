@@ -125,6 +125,12 @@ test.describe("GitHub Pages production build", () => {
     await context.setOffline(true);
     await page.reload();
     await expect(page.locator("h1")).toBeVisible();
+    await page.getByTestId("fal-intention").click();
+    await page.getByTestId("fal-open").click();
+    const offlinePoem = page.getByTestId("fal-poem-text");
+    await expect(offlinePoem).toBeVisible();
+    expect((await offlinePoem.textContent())?.split("\n").length).toBeGreaterThan(2);
+    await expect(page.getByTestId("fal-source").locator("a").first()).toHaveAttribute("href", /https:\/\/ganjoor.net\/hafez\/ghazal\/sh\d+/);
     const offlineStaticStatuses = await page.evaluate(async () => {
       const responses = await Promise.all([
         fetch("/yaldaverse/icon.svg"),

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { validatePartyState, validatePoetryState } from "@yaldaverse/game-engine";
 import { useLocale } from "../locale";
 import { readEnvelope, STORAGE_KEYS } from "../lib/storage";
-import { validateFalSession, validatePersonaSession } from "../lib/validators";
+import { migrateFalSession, validateFalSession, validatePersonaSession } from "../lib/validators";
 import { isOnlineAvailable } from "../lib/online";
 
 type Activity = {
@@ -29,7 +29,7 @@ function detectSaved() {
       readEnvelope(STORAGE_KEYS.poetry, "poetry", validatePoetryState, "session").state !== null,
     persona:
       readEnvelope(STORAGE_KEYS.persona, "persona", validatePersonaSession, "session").state !== null,
-    fal: readEnvelope(STORAGE_KEYS.fal, "fal", validateFalSession, "local").state !== null,
+    fal: readEnvelope(STORAGE_KEYS.fal, "fal", validateFalSession, "local", migrateFalSession).state !== null,
   };
 }
 

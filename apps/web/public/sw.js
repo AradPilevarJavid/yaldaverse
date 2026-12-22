@@ -1,4 +1,4 @@
-const CACHE_VERSION = "yaldaverse-v3";
+const CACHE_VERSION = "yaldaverse-v4";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 const SCOPE_URL = new URL(self.registration.scope);

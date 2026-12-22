@@ -64,6 +64,7 @@ export function readEnvelope<T>(
   activity: ActivityId,
   validate: (state: unknown) => state is T,
   area: StorageArea,
+  migrate?: (state: unknown) => unknown,
 ): ReadResult<T> {
   const storage = getStorage(area);
   if (!storage) return { state: null, corrupted: false };
@@ -88,8 +89,9 @@ export function readEnvelope<T>(
     ) {
       throw new Error("Incompatible envelope.");
     }
-    if (!validate(envelope.state)) throw new Error("Invalid state.");
-    return { state: envelope.state, corrupted: false };
+    const state = migrate ? migrate(envelope.state) : envelope.state;
+    if (!validate(state)) throw new Error("Invalid state.");
+    return { state, corrupted: false };
   } catch {
     try {
       storage.removeItem(key);

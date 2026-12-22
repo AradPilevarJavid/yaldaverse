@@ -1,6 +1,6 @@
 # Content review status
 
-All fixtures in `packages/content/src/fixtures/` use version `1.0.0-draft`. They pass schema validation (`npm run validate:content`) and content tests, but they are **draft launch content** and need human review before a public launch.
+Most fixtures in `packages/content/src/fixtures/` use version `1.0.0-draft`; Fal uses `2.0.0-draft`. They pass schema validation (`npm run validate:content`) and content tests, but they are **draft launch content** and need human review before a public launch.
 
 ## Current collection sizes
 
@@ -12,7 +12,7 @@ All fixtures in `packages/content/src/fixtures/` use version `1.0.0-draft`. They
 | Guess the Word prompts | 41 | 40 |
 | Charades prompts | 40 | 40 |
 | Emoji riddles | 20 | 20 |
-| Fal-e Hafez poems | 15 | 15 |
+| Fal-e Hafez ghazals | 495 | 495 |
 | Persona quiz questions | 8 | 8–10 |
 | Personas | 6 | 6 |
 
@@ -33,10 +33,10 @@ All fixtures in `packages/content/src/fixtures/` use version `1.0.0-draft`. They
 
 ## Fal-e Hafez
 
-- 15 poems with source titles, source references, reuse notes, and curated reflective readings in Persian and English.
-- Interpretations are labelled in the app as reflections, not predictions.
-- Line breaks are preserved with `white-space: pre-line` and `dir="rtl" lang="fa"`.
-- Reviewers must verify edition references and reuse notes.
+- All 495 ghazals from the pinned official Ganjoor index, with stable numeric IDs, source URLs, attribution, and CC BY-NC-SA 4.0 reuse terms.
+- Persian and English AI-authored thematic reflections are explicitly marked unreviewed. Human literary review is pending.
+- Complete hemistichs are displayed with `white-space: pre-line` and `dir="rtl" lang="fa"`.
+- See [Fal provenance and reproducible import](fal-hafez.md).
 
 ## Persona quiz
 

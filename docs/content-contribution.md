@@ -1,6 +1,6 @@
 # Content contribution
 
-Content lives in `packages/content/src/fixtures/`. Each collection is a TypeScript array parsed by a Zod schema from `packages/content/src/schemas.ts` at import time, so invalid content fails fast.
+Content lives in `packages/content/src/fixtures/`. Collections use TypeScript fixtures or versioned JSON parsed by Zod schemas from `packages/content/src/schemas.ts` at import time, so invalid content fails fast.
 
 ## Rules for every entry
 
@@ -14,13 +14,15 @@ Content lives in `packages/content/src/fixtures/`. Each collection is a TypeScri
 
 ## Poetry and Fal provenance
 
-Every poetry pair and Fal poem needs:
+Every poetry pair needs:
 
 - `authentic` / poem fields: `poet`, `sourceTitle`, `sourceReference`, `reuseNotes`.
 - Generated side: `modelId`, `generatedAt` (ISO 8601), `promptVersion`.
 - A short explanation in Persian and English.
 
 Do not invent a model ID, edition, or review claim. If you generated an excerpt, record the actual model and date you used. If you do not have reliable model metadata, keep the draft placeholder and mark the item clearly.
+
+Fal uses a versioned import of the complete Ganjoor ghazal collection. See [Fal provenance and reproducible import](fal-hafez.md) for the pinned source, licensing, schema, and interpretation review status.
 
 Potentially copying authentic lines is checked automatically, but a human must still review each pair for quality and comparability.
 

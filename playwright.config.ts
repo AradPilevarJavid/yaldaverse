@@ -57,7 +57,7 @@ export default defineConfig({
       timeout: 60_000,
       env: {
         PORT: "8787",
-        ALLOWED_ORIGINS: "http://localhost:4173,http://127.0.0.1:4173",
+        ALLOWED_ORIGINS: `http://localhost:${previewPort},${baseURL}`,
         ROUND_TIME_MS: "45000",
       },
     }] : []),

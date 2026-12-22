@@ -43,6 +43,9 @@ export type ShareCardProps = {
   appUrl: string;
   /** Optional short lines rendered under the result (for example a score table). */
   details?: string[];
+  /** Source credit and review disclosure for attributed content. */
+  sourceCredit?: string;
+  contentNotice?: string;
   /** Decorative symbol used in place of an illustration when set. */
   emblem?: string;
 };
