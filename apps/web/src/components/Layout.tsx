@@ -66,8 +66,24 @@ export function Layout() {
       trackAnalyticsEvent({ event: "language_changed", language: locale });
     }
     setMenuOpen(false);
+    const path = location.pathname.replace(/\/+$/, "") || "/";
+    const sectionTitles: Record<string, string> = {
+      "/party": t.nav.party,
+      "/poetry": t.nav.poetry,
+      "/persona": t.nav.persona,
+      "/fal": t.nav.fal,
+      "/online": t.nav.online,
+      "/culture": t.culture.title,
+      "/about": t.about.title,
+      "/privacy": t.privacy.title,
+      "/research": t.research.title,
+    };
+    document.title =
+      path === "/"
+        ? `${t.brand} · ${t.tagline}`
+        : `${sectionTitles[path] ?? t.errors.notFoundTitle} · ${t.brand}`;
     trackPageView(location.pathname, locale);
-  }, [location.pathname, locale]);
+  }, [location.pathname, locale, t]);
 
   useEffect(() => {
     if (!menuOpen) return;

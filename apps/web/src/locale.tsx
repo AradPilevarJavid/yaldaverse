@@ -47,7 +47,6 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = dir;
-    document.title = locale === "fa" ? "یلداورس · Yaldaverse" : "Yaldaverse · یلداورس";
     try {
       window.localStorage.setItem(STORAGE_KEY, locale);
     } catch {
