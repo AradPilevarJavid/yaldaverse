@@ -420,7 +420,8 @@ export function PartyPage() {
         </h1>
 
         {round.kind === "emoji" && (
-          <p className="emoji-clue" aria-label={round.prompt[locale]}>
+          <p className="emoji-clue">
+            <span className="sr-only">{t.party.emojiClueLabel}: </span>
             {round.emoji}
           </p>
         )}

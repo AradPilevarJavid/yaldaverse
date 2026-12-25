@@ -492,7 +492,8 @@ export function OnlinePage() {
           <p className="badge">{room.prompt.kind === "poetry" ? t.nav.poetry : t.nav.party}</p>
           <h2 className="page__title game-prompt">{room.prompt.prompt[locale]}</h2>
           {room.prompt.emoji && (
-            <p className="emoji-clue" aria-hidden="true">
+            <p className="emoji-clue">
+              <span className="sr-only">{t.party.emojiClueLabel}: </span>
               {room.prompt.emoji}
             </p>
           )}

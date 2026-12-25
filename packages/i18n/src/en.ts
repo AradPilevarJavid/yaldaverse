@@ -98,6 +98,7 @@ export const en = {
     modeWord: "Guess the Word",
     modeCharades: "Yalda Charades",
     modeEmoji: "Emoji Riddles",
+    emojiClueLabel: "Emoji clue",
     timerLabel: "Turn timer",
     timerOff: "No timer",
     timer30: "30 seconds",

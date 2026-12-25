@@ -100,6 +100,7 @@ export const fa: Dictionary = {
     modeWord: "حدس کلمه",
     modeCharades: "پانتومیم یلدا",
     modeEmoji: "چیستان ایموجی",
+    emojiClueLabel: "سرنخ ایموجی",
     timerLabel: "زمان‌سنج نوبت",
     timerOff: "بدون زمان‌سنج",
     timer30: "۳۰ ثانیه",
