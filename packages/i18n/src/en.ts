@@ -15,6 +15,8 @@ export const en = {
     culture: "About Yalda",
     about: "About & credits",
     privacy: "Privacy",
+    mainNavigation: "Main navigation",
+    footerNavigation: "Footer links",
   },
   home: {
     heroTitle: "A Yalda gathering, wherever you are",

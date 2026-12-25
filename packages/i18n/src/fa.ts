@@ -17,6 +17,8 @@ export const fa: Dictionary = {
     culture: "دربارهٔ یلدا",
     about: "درباره و اعتبارها",
     privacy: "حریم خصوصی",
+    mainNavigation: "ناوبری اصلی",
+    footerNavigation: "پیوندهای پانویس",
   },
   home: {
     heroTitle: "دورهمی یلدا، هر جا که هستی",

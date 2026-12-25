@@ -125,7 +125,7 @@ export function Layout() {
           <nav
             id="site-nav"
             className={`site-nav${menuOpen ? " is-open" : ""}`}
-            aria-label={t.brand}
+            aria-label={t.nav.mainNavigation}
           >
             {links.map((link) => (
               <NavLink key={link.to} to={link.to} onClick={() => setMenuOpen(false)}>
@@ -148,7 +148,7 @@ export function Layout() {
             <PomegranateMark size={28} />
             <p>{t.footer.builtFor}</p>
           </div>
-          <nav aria-label={t.nav.about}>
+          <nav aria-label={t.nav.footerNavigation}>
             <Link to="/culture">{t.nav.culture}</Link>
             <Link to="/about">{t.nav.about}</Link>
             <Link to="/privacy">{t.nav.privacy}</Link>

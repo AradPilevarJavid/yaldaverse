@@ -176,7 +176,7 @@ export function HomePage() {
         </article>
       </section>
 
-      <section className="home__footer-links" aria-label={t.nav.about}>
+      <section className="home__footer-links" aria-label={t.nav.footerNavigation}>
         <Link to="/about">{t.nav.about}</Link>
         <Link to="/privacy">{t.nav.privacy}</Link>
         <Link to="/fal" className="home__fal-quick">
