@@ -43,6 +43,16 @@ button {
   cursor: pointer;
 }
 
+.icon {
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex: none;
+}
+
+[dir="rtl"] .icon--directional {
+  transform: scaleX(-1);
+}
+
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;

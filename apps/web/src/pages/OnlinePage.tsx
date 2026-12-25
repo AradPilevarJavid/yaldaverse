@@ -11,6 +11,7 @@ import {
   type ServerToClientEvents,
 } from "@yaldaverse/shared";
 import { useLocale } from "../locale";
+import { Icon } from "../components/Icon";
 import { appRouteUrl, copyText } from "../lib/clipboard";
 import { getOnlineServerUrl, isOnlineAvailable } from "../lib/online";
 
@@ -408,7 +409,7 @@ export function OnlinePage() {
             role="timer"
             aria-label={secondsText}
           >
-            ⏱ {remainingSeconds}
+            <Icon name="timer" size={18} /> {remainingSeconds}
           </span>
         )}
       </div>
@@ -430,7 +431,7 @@ export function OnlinePage() {
                 ? player.id === room.hostPlayerId
                   ? online.host
                   : player.ready
-                    ? `✓ ${online.ready}`
+                    ? <><Icon name="check" size={15} /> {online.ready}</>
                     : online.notReady
                 : `${player.score}`}
               {!player.connected && ` · ${online.reconnecting}`}
@@ -497,7 +498,7 @@ export function OnlinePage() {
           )}
           {submittedRound === room.prompt.roundId ? (
             <p className="notice-banner" role="status">
-              ✓ {online.answered} {online.answerSubmitted}
+              <Icon name="check" size={16} /> {online.answered} {online.answerSubmitted}
             </p>
           ) : (
             <div className="option-grid" role="group" aria-label={t.party.chooseAnswer}>
@@ -568,7 +569,7 @@ export function OnlinePage() {
                   <span className="answer-row__team">{player.nickname}</span>
                   <span>{option ? option.text[locale] : "—"}</span>
                   <span className={`answer-mark ${answer?.correct ? "is-correct" : "is-wrong"}`}>
-                    {answer?.correct ? `✓ ${player.score}` : `✕ ${player.score}`}
+                    <Icon name={answer?.correct ? "check" : "close"} size={15} /> {player.score}
                   </span>
                 </li>
               );

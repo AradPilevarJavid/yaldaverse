@@ -1,15 +1,16 @@
 import { Link } from "react-router-dom";
+import { Icon, type IconName } from "../components/Icon";
 import { useLocale } from "../locale";
 
 type Section = {
   heading: { fa: string; en: string };
   body: { fa: string[]; en: string[] };
-  emblem: string;
+  icon: IconName;
 };
 
 const sections: Section[] = [
   {
-    emblem: "🌙",
+    icon: "moon",
     heading: { fa: "یلدا چیست؟", en: "What is Yalda?" },
     body: {
       fa: [
@@ -23,7 +24,7 @@ const sections: Section[] = [
     },
   },
   {
-    emblem: "📖",
+    icon: "book",
     heading: { fa: "چرا حافظ می‌خوانیم؟", en: "Why do we read Hafez?" },
     body: {
       fa: [
@@ -37,7 +38,7 @@ const sections: Section[] = [
     },
   },
   {
-    emblem: "🍉",
+    icon: "watermelon",
     heading: { fa: "انار و هندوانه", en: "Pomegranates and watermelon" },
     body: {
       fa: [
@@ -51,7 +52,7 @@ const sections: Section[] = [
     },
   },
   {
-    emblem: "🏠",
+    icon: "home",
     heading: { fa: "دورهمی خانوادگی", en: "Family gatherings" },
     body: {
       fa: [
@@ -65,7 +66,7 @@ const sections: Section[] = [
     },
   },
   {
-    emblem: "🗺️",
+    icon: "map",
     heading: { fa: "تنوع فرهنگی و منطقه‌ای", en: "Cultural and regional variety" },
     body: {
       fa: [
@@ -94,7 +95,7 @@ export function CulturePage() {
         {sections.map((section) => (
           <section key={section.heading.en} className="info-card culture-section">
             <span className="culture-section__emblem" aria-hidden="true">
-              {section.emblem}
+              <Icon name={section.icon} size={26} />
             </span>
             <div className="culture-section__body">
               <h2 className="info-card__title">{section.heading[locale]}</h2>

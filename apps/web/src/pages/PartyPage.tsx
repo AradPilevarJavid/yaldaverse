@@ -37,6 +37,7 @@ import {
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
+import { Icon } from "../components/Icon";
 import { trackAnalyticsEvent } from "../lib/analytics";
 import { appBaseUrl, appRouteUrl } from "../lib/clipboard";
 import { ShareCardModal } from "../components/ShareCardModal";
@@ -251,7 +252,7 @@ export function PartyPage() {
                         aria-label={format(t.party.removeTeam, { number })}
                         onClick={() => setTeamNames(teamNames.filter((_, i) => i !== index))}
                       >
-                        ✕
+                        <Icon name="close" size={18} />
                       </button>
                     )}
                   </div>
@@ -409,7 +410,7 @@ export function PartyPage() {
               aria-label={format(t.party.timeLeft, { seconds: remainingSeconds })}
               data-testid="party-timer"
             >
-              ⏱ {remainingSeconds}
+              <Icon name="timer" size={18} /> {remainingSeconds}
             </span>
           )}
         </div>
@@ -444,21 +445,21 @@ export function PartyPage() {
             <p className="hint">{t.party.hostHint}</p>
             <div className="host-actions" role="group" aria-label={t.party.hostHint}>
               <button type="button" className="cta" onClick={() => safeSubmit(team.id, "success")}>
-                ✓ {t.party.success}
+                <Icon name="check" size={18} /> {t.party.success}
               </button>
               <button
                 type="button"
                 className="button-secondary"
                 onClick={() => safeSubmit(team.id, "skip")}
               >
-                ↷ {t.party.skip}
+                <Icon name="skip" size={18} /> {t.party.skip}
               </button>
               <button
                 type="button"
                 className="button-secondary"
                 onClick={() => safeSubmit(team.id, "fail")}
               >
-                ✕ {t.party.fail}
+                <Icon name="close" size={18} /> {t.party.fail}
               </button>
             </div>
           </div>
@@ -568,8 +569,7 @@ export function PartyPage() {
                 <span className="answer-row__team">{teamItem.name}</span>
                 <span>{label}</span>
                 <span className={`answer-mark ${correct ? "is-correct" : "is-wrong"}`}>
-                  {correct ? "✓ " : "✕ "}
-                  {mark}
+                  <Icon name={correct ? "check" : "close"} size={15} /> {mark}
                 </span>
               </li>
             );

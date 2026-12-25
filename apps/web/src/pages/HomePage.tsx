@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { validatePartyState, validatePoetryState } from "@yaldaverse/game-engine";
+import { Icon, type IconName } from "../components/Icon";
 import { useLocale } from "../locale";
 import { readEnvelope, STORAGE_KEYS } from "../lib/storage";
 import { migrateFalSession, validateFalSession, validatePersonaSession } from "../lib/validators";
@@ -9,16 +10,16 @@ import { isOnlineAvailable } from "../lib/online";
 type Activity = {
   key: "party" | "poetry" | "persona" | "fal";
   to: string;
-  emblem: string;
+  icon: IconName;
   descriptionKey: "partyDescription" | "poetryDescription" | "personaDescription" | "falDescription";
   accent: string;
 };
 
 const activities: Activity[] = [
-  { key: "party", to: "/party", emblem: "🎲", descriptionKey: "partyDescription", accent: "card--party" },
-  { key: "poetry", to: "/poetry", emblem: "📜", descriptionKey: "poetryDescription", accent: "card--poetry" },
-  { key: "persona", to: "/persona", emblem: "🍉", descriptionKey: "personaDescription", accent: "card--persona" },
-  { key: "fal", to: "/fal", emblem: "🕯️", descriptionKey: "falDescription", accent: "card--fal" },
+  { key: "party", to: "/party", icon: "dice", descriptionKey: "partyDescription", accent: "card--party" },
+  { key: "poetry", to: "/poetry", icon: "scroll", descriptionKey: "poetryDescription", accent: "card--poetry" },
+  { key: "persona", to: "/persona", icon: "watermelon", descriptionKey: "personaDescription", accent: "card--persona" },
+  { key: "fal", to: "/fal", icon: "candle", descriptionKey: "falDescription", accent: "card--fal" },
 ];
 
 function detectSaved() {
@@ -34,7 +35,7 @@ function detectSaved() {
 }
 
 export function HomePage() {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const [saved] = useState(detectSaved);
 
   const continueLinks: { show: boolean; to: string; label: string }[] = [
@@ -136,9 +137,13 @@ export function HomePage() {
           {activities.map((activity) => (
             <Link key={activity.key} to={activity.to} className={`activity-card ${activity.accent}`}>
               <div className="activity-card__heading">
-                <span className="activity-card__emblem" aria-hidden="true">{activity.emblem}</span>
+                <span className="activity-card__emblem" aria-hidden="true">
+                  <Icon name={activity.icon} size={28} />
+                </span>
                 <h3>{t.nav[activity.key]}</h3>
-                <span className="activity-card__link" aria-hidden="true">{locale === "fa" ? "←" : "→"}</span>
+                <span className="activity-card__link" aria-hidden="true">
+                  <Icon name="arrow" size={18} className="icon--directional" />
+                </span>
               </div>
               <p>{t.home[activity.descriptionKey]}</p>
             </Link>
@@ -150,7 +155,7 @@ export function HomePage() {
         {isOnlineAvailable() && (
           <article className="feature-panel feature-panel--online">
             <span className="feature-panel__emblem" aria-hidden="true">
-              🌐
+              <Icon name="globe" size={30} />
             </span>
             <h2>{t.home.onlineTitle}</h2>
             <p>{t.home.onlineDescription}</p>
@@ -161,7 +166,7 @@ export function HomePage() {
         )}
         <article className="feature-panel feature-panel--culture">
           <span className="feature-panel__emblem" aria-hidden="true">
-            🪞
+            <Icon name="mirror" size={30} />
           </span>
           <h2>{t.home.cultureTitle}</h2>
           <p>{t.home.cultureDescription}</p>
@@ -175,7 +180,7 @@ export function HomePage() {
         <Link to="/about">{t.nav.about}</Link>
         <Link to="/privacy">{t.nav.privacy}</Link>
         <Link to="/fal" className="home__fal-quick">
-          🕯️ {t.nav.fal}
+          <Icon name="candle" size={18} /> {t.nav.fal}
         </Link>
       </section>
     </div>

@@ -12,6 +12,7 @@ import type { ShareCardProps } from "@yaldaverse/shared";
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
+import { Icon, type IconName } from "../components/Icon";
 import { trackAnalyticsEvent } from "../lib/analytics";
 import { appBaseUrl, appRouteUrl, copyText } from "../lib/clipboard";
 import { validatePersonaSession } from "../lib/validators";
@@ -23,6 +24,19 @@ type Notice =
   | null;
 
 const PERSONA_ORDER = personas.map((persona) => persona.id);
+
+const PERSONA_ICONS: Record<string, IconName> = {
+  "midnight-philosopher": "moon",
+  "pomegranate-professional": "pomegranate",
+  "family-tech-support": "wrench",
+  "yalda-storyteller": "book",
+  "night-owl": "owl",
+  "watermelon-strategist": "watermelon",
+};
+
+function personaIcon(id: string): IconName {
+  return PERSONA_ICONS[id] ?? "sparkles";
+}
 
 export function PersonaPage() {
   const { t, locale } = useLocale();
@@ -151,7 +165,9 @@ export function PersonaPage() {
         <div className="persona-row">
           {personas.map((persona) => (
             <span key={persona.id} className="persona-chip">
-              <span aria-hidden="true">{persona.emblem}</span>
+              <span aria-hidden="true">
+                <Icon name={personaIcon(persona.id)} size={16} />
+              </span>
               <span>{persona.title[locale]}</span>
             </span>
           ))}
@@ -179,7 +195,7 @@ export function PersonaPage() {
         <span className="page__eyebrow">{t.persona.resultTitle}</span>
         <div className="persona-result__hero">
           <div className="persona-illustration" data-testid="persona-emblem" aria-hidden="true">
-            <span>{result.emblem}</span>
+            <Icon name={personaIcon(result.id)} size={56} />
           </div>
           <p className="persona-result__intro">{t.persona.yourPersona}</p>
           <h1 id="persona-result-title" className="page__title" data-testid="persona-title">
@@ -306,7 +322,7 @@ export function PersonaPage() {
               });
             }}
           >
-            {selected === option.id ? "● " : "○ "}
+            <span className={`option-dot${selected === option.id ? " is-selected" : ""}`} aria-hidden="true" />
             {option.text[locale]}
           </button>
         ))}

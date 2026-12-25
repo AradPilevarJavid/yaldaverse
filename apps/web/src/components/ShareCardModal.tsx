@@ -3,6 +3,7 @@ import type { ShareCardProps, ShareFormat } from "@yaldaverse/shared";
 import { useLocale } from "../locale";
 import { gameModeFor, trackAnalyticsEvent } from "../lib/analytics";
 import { copyText } from "../lib/clipboard";
+import { Icon } from "./Icon";
 import { canvasToBlob, renderShareCard } from "../lib/shareCard";
 
 type Props = {
@@ -173,7 +174,7 @@ export function ShareCardModal({
           onClick={onClose}
           aria-label={t.share.close}
         >
-          ✕
+          <Icon name="close" size={18} />
         </button>
       </div>
 

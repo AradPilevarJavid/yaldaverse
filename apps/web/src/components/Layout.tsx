@@ -9,6 +9,7 @@ import {
 } from "../lib/analytics";
 import { isOnlineAvailable } from "../lib/online";
 import { AnalyticsConsent } from "./AnalyticsConsent";
+import { Icon } from "./Icon";
 
 export function PomegranateMark({ size = 40 }: { size?: number }) {
   return (
@@ -116,7 +117,7 @@ export function Layout() {
               aria-label={menuOpen ? t.common.closeMenu : t.common.openMenu}
               onClick={() => setMenuOpen((open) => !open)}
             >
-              <span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span>
+              <Icon name={menuOpen ? "close" : "menu"} size={22} />
             </button>
           </div>
 

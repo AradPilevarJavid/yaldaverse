@@ -129,7 +129,7 @@
   border-radius: var(--radius-md);
   background: rgb(201 163 92 / 14%);
   border: 1px solid rgb(201 163 92 / 22%);
-  font-size: 1.6rem;
+  color: var(--color-gold-soft);
 }
 
 .activity-card h3 {
@@ -181,7 +181,7 @@
 }
 
 .feature-panel__emblem {
-  font-size: 1.8rem;
+  color: var(--color-gold-soft);
 }
 
 .home__footer-links {
@@ -384,6 +384,21 @@ input::placeholder {
   color: var(--color-cream);
 }
 
+.option-dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: var(--space-2);
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  vertical-align: middle;
+}
+
+.option-dot.is-selected {
+  background: currentColor;
+  box-shadow: inset 0 0 0 2px var(--color-night-soft);
+}
+
 .progress-bar {
   height: 0.5rem;
   border-radius: var(--radius-pill);
@@ -434,7 +449,7 @@ input::placeholder {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: 3.4rem;
+  color: var(--color-cream);
   background:
     radial-gradient(circle at 35% 30%, rgb(179 36 60 / 65%), rgb(44 9 20 / 90%));
   border: 2px solid rgb(201 163 92 / 55%);
@@ -514,7 +529,7 @@ input::placeholder {
 }
 
 .culture-section__emblem {
-  font-size: 1.8rem;
+  color: var(--color-gold-soft);
   width: 3rem;
   height: 3rem;
   display: grid;

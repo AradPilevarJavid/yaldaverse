@@ -17,6 +17,7 @@ import { POETRY_ROUND_CHOICES, type ShareCardProps } from "@yaldaverse/shared";
 import { usePhaseFocus } from "../hooks/usePhaseFocus";
 import { useActivityState } from "../hooks/useActivityState";
 import { useLocale } from "../locale";
+import { Icon } from "../components/Icon";
 import { trackAnalyticsEvent } from "../lib/analytics";
 import { appBaseUrl, appRouteUrl } from "../lib/clipboard";
 import { ShareCardModal } from "../components/ShareCardModal";
@@ -239,7 +240,15 @@ export function PoetryPage() {
           className="page__title"
           data-testid="poetry-reveal-title"
         >
-          {correct ? `✓ ${t.poetry.revealCorrect}` : `✕ ${t.poetry.revealWrong}`}
+          {correct ? (
+            <>
+              <Icon name="check" size={22} /> {t.poetry.revealCorrect}
+            </>
+          ) : (
+            <>
+              <Icon name="close" size={22} /> {t.poetry.revealWrong}
+            </>
+          )}
         </h1>
 
         <div className="reveal-card">
@@ -338,7 +347,7 @@ export function PoetryPage() {
                 {correctOption?.text.fa.split("\n")[0]}
               </span>
               <span className={`answer-mark ${right ? "is-correct" : "is-wrong"}`}>
-                {right ? `✓ ${t.party.correctMark}` : `✕ ${t.party.wrongMark}`}
+                <Icon name={right ? "check" : "close"} size={15} /> {right ? t.party.correctMark : t.party.wrongMark}
               </span>
             </li>
           );
