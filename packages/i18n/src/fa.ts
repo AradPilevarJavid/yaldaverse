@@ -243,7 +243,7 @@ export const fa: Dictionary = {
     opening: "در حال گشودن…",
     poemReady: "غزل تو",
     sourceLabel: "نسبت و منبع",
-    interpretationLabel: "خوانشی بازتابی",
+    interpretationLabel: "مفهوم",
     reflectionNote: "این یک خوانش ادبی است، نه پیش‌بینی آینده.",
     anotherReading: "یک فال دیگر",
     shareTitle: "فال حافظ من",

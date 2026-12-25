@@ -228,7 +228,7 @@ describe("fal dataset schema", () => {
     sourceTitle: "Divan-e Hafez",
     sourceReference: "Ghazal 1",
     reuseNotes: "Public domain poem; edition pending verification.",
-    interpretationFa: "خوانشی بازتابی.",
+    interpretationFa: "مفهوم ",
     interpretationEn: "A reflective reading.",
     contentVersion: "1.0.0",
   };
