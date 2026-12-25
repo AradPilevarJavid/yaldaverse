@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useLocale } from "../locale";
 import {
@@ -12,17 +12,18 @@ import { AnalyticsConsent } from "./AnalyticsConsent";
 import { Icon } from "./Icon";
 
 export function PomegranateMark({ size = 40 }: { size?: number }) {
+  const gradientId = `yaldaverse-seed-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false">
       <defs>
-        <radialGradient id="yaldaverse-seed" cx="35%" cy="30%" r="75%">
+        <radialGradient id={gradientId} cx="35%" cy="30%" r="75%">
           <stop offset="0%" stopColor="#e0475d" />
           <stop offset="100%" stopColor="#8e1528" />
         </radialGradient>
       </defs>
       <path
         d="M32 16c-11 0-21 8-21 21 0 12 8 20 21 20s21-8 21-20c0-13-10-21-21-21Z"
-        fill="url(#yaldaverse-seed)"
+        fill={`url(#${gradientId})`}
       />
       <path
         d="M32 16c-2.4-4.2-6-7-9.6-8.2 3.4 3 5.2 6 5.8 9M32 16c2.4-4.2 6-7 9.6-8.2-3.4 3-5.2 6-5.8 9M32 16c0-4.2 1-7.6 3-10.2 1 3.4 1 7.2 0 10.2"
