@@ -178,7 +178,7 @@ export function ShareCardModal({
         </button>
       </div>
 
-      <div className="share-modal__formats" role="group" aria-label={t.share.portrait}>
+      <div className="share-modal__formats" role="group" aria-label={t.share.formatLabel}>
         {(["portrait", "square"] as const).map((item) => (
           <button
             key={item}

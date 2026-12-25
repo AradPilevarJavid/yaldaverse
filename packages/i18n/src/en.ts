@@ -322,6 +322,7 @@ export const en = {
   share: {
     title: "Share your result",
     preview: "Preview",
+    formatLabel: "Image format",
     portrait: "Portrait",
     square: "Square",
     downloadPng: "Download PNG",

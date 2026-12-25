@@ -324,6 +324,7 @@ export const fa: Dictionary = {
   share: {
     title: "اشتراک‌گذاری نتیجه",
     preview: "پیش‌نمایش",
+    formatLabel: "قالب تصویر",
     portrait: "عمودی",
     square: "مربع",
     downloadPng: "دانلود تصویر PNG",
