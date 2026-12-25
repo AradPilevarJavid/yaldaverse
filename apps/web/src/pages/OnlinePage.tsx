@@ -625,9 +625,6 @@ export function OnlinePage() {
         </>
       )}
 
-      <p className="sr-only" role="status" aria-live="polite">
-        {secondsText ? "" : ""}
-      </p>
     </section>
   );
 }
