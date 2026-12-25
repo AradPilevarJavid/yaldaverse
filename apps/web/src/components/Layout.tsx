@@ -51,6 +51,7 @@ export function Layout() {
 
   const previousPath = useRef(location.pathname);
   const previousLocale = useRef(locale);
+  const menuToggleRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     setTagManagerConsent(readAnalyticsConsent()?.categories.analytics === true);
   }, []);
@@ -67,6 +68,18 @@ export function Layout() {
     setMenuOpen(false);
     trackPageView(location.pathname, locale);
   }, [location.pathname, locale]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuToggleRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   const links: { to: string; label: string }[] = [
     { to: "/party", label: t.nav.party },
@@ -111,6 +124,7 @@ export function Layout() {
               {t.switchLanguage}
             </button>
             <button
+              ref={menuToggleRef}
               type="button"
               className="menu-toggle"
               aria-expanded={menuOpen}
